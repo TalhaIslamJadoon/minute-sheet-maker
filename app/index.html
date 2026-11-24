@@ -1,0 +1,1613 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Minute Sheet Maker — PIPS Abbottabad</title>
+<style>
+  :root{
+    --navy:#1b2a4e; --navy2:#24365f; --ink:#1a1d24; --muted:#5b6472; --line:#d7dce3;
+    --bg:#eef1f5; --panel:#ffffff; --accent:#0f766e; --accent2:#b45309; --danger:#b42318;
+    --soft:#f3f6f9; --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:"Segoe UI",Calibri,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+  button,input,select,textarea{font-family:inherit;font-size:15px}
+  button,[role="button"],select,input:not([type="checkbox"]){min-height:38px}
+  label{display:block;font-weight:600;font-size:13.5px;margin:0 0 5px;color:#26304a}
+  label .hint{font-weight:400;color:var(--muted);font-size:12.5px}
+  input[type="text"],input[type="number"],input[type="date"],textarea,select{
+    width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);
+  }
+  textarea{resize:vertical;min-height:64px;line-height:1.5}
+  input:focus,textarea:focus,select:focus{outline:2px solid #9ec5e5;outline-offset:1px;border-color:#7aa7cc}
+  .btn{border:1px solid transparent;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px;justify-content:center;text-decoration:none}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--navy);color:#fff}
+  .btn-primary:hover{background:var(--navy2)}
+  .btn-teal{background:var(--accent);color:#fff}
+  .btn-teal:hover{background:#0b5f58}
+  .btn-outline{background:#fff;border-color:var(--line);color:var(--navy)}
+  .btn-outline:hover{background:var(--soft)}
+  .btn-danger{background:#fff;border-color:#e3b3ae;color:var(--danger)}
+  .btn-sm{min-height:36px;padding:6px 10px;font-size:13.5px}
+  .wrap{max-width:1440px;margin:0 auto;padding:14px}
+  /* Top bar */
+  .topbar{background:var(--navy);color:#fff;border-radius:12px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  .topbar h1{font-size:20px;margin:0;letter-spacing:.2px}
+  .topbar p{margin:2px 0 0;color:#c7d2e8;font-size:13px}
+  .top-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .top-actions .btn-outline{background:transparent;color:#fff;border-color:#5a6d94}
+  .top-actions .btn-outline:hover{background:#2a3c66}
+  /* DB bar */
+  .dbbar{margin-top:12px;background:#fff7e8;border:1px solid #ecd9a8;border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .dbbar.ok{background:#e9f7f1;border-color:#a9d8c5}
+  .dbbar strong{color:#7a5200}
+  .dbbar.ok strong{color:#0b5f58}
+  .dbbar .loc{font-size:13.5px;color:#3c4657;word-break:break-all}
+  .dbbar .loc b{color:var(--ink)}
+  .db-status{display:none;margin-top:8px;border-radius:8px;padding:9px 11px;font-size:13.5px;line-height:1.5}
+  .db-status.show{display:block}
+  .db-status.info{background:#e8eefb;border:1px solid #b3c4e8;color:#1e3263}
+  .db-status.good{background:#e9f7f1;border:1px solid #a9d8c5;color:#0b4f45}
+  .db-status.err{background:#fff1f0;border:1px solid #e3b3ae;color:#7a271a}
+  .db-status b{color:inherit}
+  /* Layout */
+  .layout{display:grid;grid-template-columns:430px 1fr;gap:16px;margin-top:14px;align-items:start}
+  @media(max-width:980px){.layout{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .panel h2{font-size:16px;margin:0 0 4px;color:var(--navy)}
+  .panel .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .field{margin-bottom:12px}
+  .readonly-box{background:var(--soft);border:1px dashed #b9c4d3;border-radius:8px;padding:9px 10px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .readonly-box button{font-size:12.5px;min-height:32px;padding:4px 8px}
+  .words-box{background:#eef7f4;border:1px solid #bfe0d4;border-radius:8px;padding:8px 10px;font-size:13.5px;color:#134e4a}
+  .sig-preview{max-height:56px;max-width:180px;object-fit:contain;display:block;margin-top:6px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px}
+  .checkline{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:13.5px}
+  .checkline input{width:18px;height:18px;margin-top:2px;flex:none}
+  .divider{border:none;border-top:1px solid var(--line);margin:14px 0}
+  .action-row{display:flex;flex-wrap:wrap;gap:8px}
+  .action-row .btn{flex:1 1 auto}
+  .toast{display:none;margin-top:10px;border-radius:8px;padding:10px 12px;font-size:14px}
+  .toast.show{display:block}
+  .toast.good{background:#e9f7f1;border:1px solid #a9d8c5;color:#0b4f45}
+  .toast.warn{background:#fff1f0;border:1px solid #e3b3ae;color:#7a271a}
+  /* Mode tabs + Auto panel */
+  .mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .mode-btn{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 10px;font-weight:800;font-size:16px;color:var(--navy);cursor:pointer;line-height:1.3}
+  .mode-btn span{display:block;font-weight:500;font-size:12.5px;color:var(--muted);margin-top:2px}
+  .mode-btn.active{border-color:var(--accent);background:#eef7f4;color:#0b4f45}
+  .mode-btn.active span{color:#3d6f66}
+  .auto-row{display:flex;gap:8px;flex-wrap:wrap}
+  .auto-row input{flex:1 1 240px;font-size:15.5px;padding:11px 12px}
+  .auto-row .btn{flex:0 0 auto;font-size:15.5px;padding:11px 18px}
+  .auto-note{font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+  .auto-result{margin-top:10px;background:#e9f7f1;border:1px solid #a9d8c5;color:#0b4f45;border-radius:8px;padding:10px 12px;font-size:13.5px;line-height:1.55}
+  .cat-title{font-size:12.5px;font-weight:700;color:var(--navy);margin-top:12px}
+  .cat-details{margin-top:12px;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;background:var(--soft)}
+  .cat-details summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--navy);list-style:none}
+  .cat-details summary::-webkit-details-marker{display:none}
+  .cat-details summary::before{content:"▸ "}
+  .cat-details[open ] summary::before{content:"▾ "}
+  /* Closed toggle: fully remove the lists from layout (not just paint-hidden),
+     so nothing inside overlaps or blocks the panels below on phone screens. */
+  .cat-details:not([open]) > *:not(summary){display:none !important}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .chip{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:4px 10px;font-size:12.5px;color:#26304a}
+  button.chip{cursor:pointer;font-weight:600}
+  button.chip:hover{border-color:var(--accent);background:#eef7f4}
+  /* History */
+  .history-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
+  .history-item .t{font-weight:700;color:var(--navy)}
+  .history-item .m{font-size:13px;color:var(--muted)}
+  .history-item .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .empty{color:var(--muted);font-size:14px;background:var(--soft);border:1px dashed var(--line);border-radius:10px;padding:14px;text-align:center}
+  /* Preview area */
+  .preview-wrap{position:sticky;top:12px}
+  @media(max-width:980px){.preview-wrap{position:static}}
+  .preview-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .preview-head h2{font-size:16px;margin:0;color:var(--navy)}
+  .paper-scroll{overflow:auto;background:#cfd6de;border-radius:12px;padding:14px}
+  /* ===== A4 SHEET ===== */
+  .sheet{
+    background:#fff;color:#000;width:210mm;min-height:297mm;margin:0 auto;
+    padding:16mm 16mm 14mm 12mm;
+    font-family:Calibri,"Segoe UI",Arial,sans-serif;font-size:12.5pt;line-height:1.55;
+    box-shadow:0 4px 24px rgba(0,0,0,.25);display:flex;flex-direction:column;
+  }
+  .sheet .sheet-body{
+    flex:1 1 auto;display:flex;flex-direction:column;
+    border-left:1.6px solid #000;
+    padding-left:6mm;padding-top:12px;
+  }
+  .sheet .head{text-align:center}
+  .sheet .head .title{font-weight:700;text-decoration:underline;font-size:13.5pt;letter-spacing:.3px}
+  .sheet .head .inst{font-weight:700;font-size:12.5pt;margin-top:1px}
+  .sheet .norow{display:flex;justify-content:flex-end;margin-top:6px}
+  .sheet .norow .no{font-weight:700;font-size:11.5pt}
+  .sheet hr.rule{border:none;border-top:1.6px solid #000;margin:8px 0 0}
+  .sheet .subject{margin:0 0 10px}
+  .sheet .subject b{text-decoration:underline}
+  .sheet ol.points{margin:0;padding-left:20px}
+  .sheet ol.points li{margin-bottom:10px;padding-left:26px;text-align:left}
+  .sheet table.details{width:100%;border-collapse:collapse;margin:2px 0 12px;font-size:12pt}
+  .sheet table.details th,.sheet table.details td{border:1px solid #000;padding:5px 8px;text-align:left;vertical-align:top}
+  .sheet table.details th{font-weight:700;text-align:center}
+  .sheet table.details td.sno,.sheet table.details th.sno{width:12mm;text-align:center}
+  .sheet table.details td.amt,.sheet table.details th.amt{text-align:right;white-space:nowrap;width:30mm}
+  .sheet table.details tr.total td{font-weight:700}
+  .sheet table.details tr.lowest td{font-weight:700}
+  .sheet .wordsline{margin:2px 0 6px;font-style:italic}
+  .sheet .spacer{flex:0 0 26mm}
+  .sheet .signrow{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+  .sheet .dated{white-space:nowrap;padding-bottom:2px}
+  .sheet .signbox{text-align:center;min-width:62mm}
+  .sheet .signbox img{max-height:20mm;max-width:58mm;object-fit:contain;display:block;margin:0 auto 1mm}
+  .sheet .sigline{border-top:1.2px solid #000;margin-top:14mm;padding-top:4px;font-size:11.5pt}
+  .sheet .signbox.has-sig .sigline{margin-top:1mm}
+  .sheet .approve-row{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-top:30mm}
+  .sheet .approve-row .mid{font-weight:700;white-space:nowrap;padding-bottom:2px}
+  .sheet .approve-row .signbox .sigline{font-weight:700}
+  .foot-note{font-size:12.5px;color:var(--muted);margin-top:10px;text-align:center}
+  @media(max-width:700px){ .paper-scroll{padding:6px} .sheet{transform-origin:top left} }
+  /* ===== PRINT: only the sheet ===== */
+  @page{ size:A4; margin:0; }
+  @media print{
+    body{background:#fff !important}
+    body *{visibility:hidden !important}
+    #sheet, #sheet *{visibility:visible !important}
+    #sheet{position:absolute !important;left:0;top:0;width:210mm;min-height:297mm;box-shadow:none;margin:0}
+    .no-print{display:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header / actions -->
+  <div class="topbar no-print">
+    <div>
+      <h1>Minute Sheet Maker</h1>
+      <p>Do tareeqe: ✍️ Manual — form khud bharein. 🤖 Auto — sirf ek line likhein, baqi saari sheet khud ban jayegi.</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-teal" id="btnNewTop" type="button">＋ Nayi Sheet (New)</button>
+      <button class="btn" style="background:#fff;color:var(--navy)" id="btnPrintTop" type="button">🖨️ Print / PDF</button>
+    </div>
+  </div>
+
+  <!-- Database location bar -->
+  <div class="dbbar no-print" id="dbBar">
+    <div>
+      <strong>💾 Database Location</strong>
+      <div class="loc" id="dbLocText">Abhi koi computer folder select nahi hua. Data filhal isi app mein save ho raha hai.</div>
+      <div class="loc" id="dbHelp" style="margin-top:2px">Apne computer ki disk (masalan <b>D:</b>) par folder select karein — app wahan <b>“Minute Sheets”</b> folder bana kar har sheet wahan save karegi, taake data kabhi zaya na ho.</div>
+      <div class="db-status" id="dbStatus" role="status"></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button class="btn btn-primary btn-sm" id="btnPickFolder" type="button">📁 Database Location chunein</button>
+      <button class="btn btn-outline btn-sm" id="btnExport" type="button">⬇ Export Database</button>
+      <label class="btn btn-outline btn-sm" style="cursor:pointer;margin:0">⬆ Import
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+      </label>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- ============ FORM ============ -->
+    <div class="no-print">
+      <!-- Mode switch + Auto Mode -->
+      <div class="panel" style="margin-bottom:14px">
+        <div class="mode-tabs">
+          <button class="mode-btn active" id="tabAuto" type="button">🤖 Auto Mode<span>sirf ek line likhain — baqi khud ban jayega</span></button>
+          <button class="mode-btn" id="tabManual" type="button">✍️ Manual Mode<span>khud bharain — har cheez haath se likhain</span></button>
+        </div>
+        <div id="autoPanel">
+          <label for="autoLine">Sirf ek line likhein — Subject, Amount, Purpose, Point 1, Point 2 aur Amount in Words sab khud ban jayenge</label>
+          <div class="auto-row">
+            <input type="text" id="autoLine" placeholder="Masalan: Advance salary MD Mehmood Sheikh Nov 26, 50000">
+            <button class="btn btn-teal" id="btnAutoMake" type="button">✨ Sheet bana dein</button>
+          </div>
+          <p class="auto-note">Ye <b>smart auto-fill</b> hai jo <b>internet ke baghair, aapke apne computer par</b> chalta hai — koi online AI ya account nahi chahiye. Line likhne ke baad neechay form mein har cheez check aur badal sakte hain, phir Save / Print kar lein.</p>
+          <div class="auto-result" id="autoResult" style="display:none"></div>
+          <details class="cat-details" id="catDetails">
+            <summary>Categories aur misalein dekhein — Auto Mode 36+ categories pehchanta hai (list kholne ke liye click karein)</summary>
+            <div class="cat-title">Auto Mode in categories ko pehchanta hai (har category ek hi dafa):</div>
+            <div class="chips" id="catChips"></div>
+            <div class="cat-title">Misalein — kisi par click karein to line bhar kar sheet ban jayegi:</div>
+            <div class="chips" id="exChips"></div>
+          </details>
+          <details class="cat-details" id="addCatDetails">
+            <summary>➕ Apni Category Add Karein — sirf category ka naam likhein, jumla system khud banayega (kholne ke liye click karein)</summary>
+            <p class="auto-note" style="margin-top:8px">College ka koi bhi naya kharcha jo system na pehchane — sirf us ka <b>naam</b> ek dafa yahan likh dein, phir Auto Mode usay hamesha khud pehchanega. <b>English jumla aap ko nahi likhna</b> — Point 1 ka professional jumla (is / are, to / for, the waghera ke sath) system khud banayega, bilkul baqi categories ki tarah. Category database (“Minute Sheets” folder) mein save hoti hai aur sab se pehle check hoti hai.</p>
+            <div class="field" style="margin-top:8px">
+              <label>Category ka Naam * <span class="hint">— sirf yehi lazmi hai</span></label>
+              <input type="text" id="ccName" placeholder="Masalan: Canteen Saman">
+            </div>
+            <div class="field">
+              <label>Pehchan Alfaaz (Keywords) <span class="hint">— optional; khaali chhor dein to naam se khud ban jayenge. Comma se alag karein</span></label>
+              <input type="text" id="ccKeys" placeholder="Masalan: canteen, rashan, saman (na likhein to bhi chalega)">
+            </div>
+            <button class="btn btn-outline btn-sm" id="btnAddCat" type="button">➕ Category Save karein</button>
+            <div id="customCatList" style="margin-top:8px"></div>
+          </details>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Sheet ki Tafseel</h2>
+        <p class="sub">Sirf Subject aur bill ki tafseel likhein — number aur date khud aa jayenge.</p>
+
+        <div class="field">
+          <label>Minute Sheet Number <span class="hint">— khud generate hota hai, type nahi karna</span></label>
+          <div class="readonly-box">
+            <span id="sheetNoDisplay">Minute Sheet No 35/2026</span>
+            <span>
+              <button class="btn btn-outline" id="btnEditNo" type="button">Number badlein</button>
+            </span>
+          </div>
+          <div id="editNoBox" style="display:none;margin-top:8px">
+            <div class="grid2">
+              <div><label>Number</label><input type="number" id="fNoNum" min="1"></div>
+              <div><label>Saal (Year)</label><input type="number" id="fNoYear" min="2000" max="2100"></div>
+            </div>
+            <p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">Sirf zaroorat parne par badlein — agli sheets isi number se aage barhengi.</p>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label>Date / Tareekh <span class="hint">— aaj ki date khud lagi hai</span></label>
+            <input type="date" id="fDate">
+          </div>
+          <div class="field">
+            <label>Institute / Idara</label>
+            <input type="text" id="fInstitute" value="PIPS – ABBOTTABAD">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Subject *</label>
+          <input type="text" id="fSubject" placeholder="Masalan: Payment of Bill" value="Payment of Bill">
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label>Amount — Raqam (Rs.) *</label>
+            <input type="number" id="fAmount" min="0" step="1" placeholder="Masalan: 50000">
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <div class="words-box" id="wordsBox">Amount in words: —</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Purpose — Kis kaam ke liye? <span class="hint">(Point 1 khud ban jayega)</span></label>
+          <input type="text" id="fPurpose" placeholder="Masalan: Advance salary MD Mehmood sheikh Nov 26">
+        </div>
+
+        <div class="field">
+          <label>Sheet ki Qisam (Type)</label>
+          <select id="fSheetType">
+            <option value="normal">Aam Sheet — ek kharcha</option>
+            <option value="details">Details Table — kai items ek sheet mein (TOTAL khud jud jayega)</option>
+            <option value="quotation">Quotation wali Sheet — vendors ki quotations (sab se kam wala approve hoga)</option>
+          </select>
+        </div>
+        <div id="itemsBox" style="display:none">
+          <label id="itemsLabel">Items — naam aur raqam likhein, TOTAL khud jud jayega</label>
+          <div id="itemsRows"></div>
+          <div class="action-row" style="margin-top:6px;align-items:stretch">
+            <button class="btn btn-outline btn-sm" id="btnAddItem" type="button">＋ Item jodein</button>
+            <div class="words-box" id="itemsTotalBox" style="flex:1 1 auto;display:flex;align-items:center">TOTAL: Rs. 0/-</div>
+          </div>
+          <p class="auto-note" id="itemsHint">Har item ke sath note bhi likh sakte hain — masalan date range “20 Oct – 17 Nov” — woh Details mein item ke sath ajayegi. Sheet ki raqam aur Amount in Words TOTAL se khud bane gi.</p>
+        </div>
+
+        <div class="field">
+          <label>Point 1 <span class="hint">— chahen to haath se badal sakte hain</span></label>
+          <textarea id="fPoint1"></textarea>
+        </div>
+        <div class="field">
+          <label>Point 2 <span class="hint">— approval wali darkhwast, khud banti hai</span></label>
+          <textarea id="fPoint2"></textarea>
+        </div>
+        <div class="field">
+          <label>Point 3 <span class="hint">(optional — khaali chhor dein to sheet par nahi aayega)</span></label>
+          <textarea id="fPoint3" placeholder="Agar koi extra baat likhni ho to yahan likhein…"></textarea>
+        </div>
+        <button class="btn btn-outline btn-sm" id="btnAutoPoints" type="button">↺ Points dobara auto likhein (Amount/Purpose se)</button>
+
+        <hr class="divider">
+
+        <h2 style="font-size:15px;margin:0 0 4px">Dastakhat walay (Signatories)</h2>
+        <p class="sub">Teeno blocks ke naam aur ohday yahan se badal sakte hain — tabdeeli foran sheet par nazar ayegi aur settings mein save rahegi, taake har agli sheet par wohi naam aye.</p>
+
+        <div class="grid2">
+          <div class="field">
+            <label>Prepared By — Ohda (Title)</label>
+            <input type="text" id="fPrepTitle" value="Accountant">
+          </div>
+          <div class="field">
+            <label>Prepared By — Naam</label>
+            <input type="text" id="fPrepName" value="Amanat Ali">
+          </div>
+        </div>
+        <div class="field">
+          <label class="checkline"><input type="checkbox" id="fShowChief"> <span><b>Chief Accountant wala block bhi dikhayein</b> — darmiyan wala teesra dastakhat (purani sheets jaisa); default band hai</span></label>
+        </div>
+        <div class="grid2" id="chiefFields" style="display:none">
+          <div class="field">
+            <label>Chief Accountant — Ohda (Title)</label>
+            <input type="text" id="fChiefTitle" value="Chief Accountant">
+          </div>
+          <div class="field">
+            <label>Chief Accountant — Naam</label>
+            <input type="text" id="fChiefName" value="Usman Fareed">
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label>Approved By — Ohda (Title)</label>
+            <input type="text" id="fApprTitle" value="Managing Director">
+          </div>
+          <div class="field">
+            <label>Approved By — Naam <span class="hint">(optional — khaali ho to sirf ohda ayega)</span></label>
+            <input type="text" id="fApprName" placeholder="Masalan: naam likhein to ohday ke sath ayega">
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label>Prepared By ke Signature <span class="hint">(optional — photo/scan)</span></label>
+            <input type="file" id="fSigPrep" accept="image/*">
+            <img class="sig-preview" id="sigPrepPrev" alt="Prepared by signature preview" style="display:none">
+            <button class="btn btn-danger btn-sm" id="btnClearSigPrep" type="button" style="display:none;margin-top:6px">Signature hatayein</button>
+          </div>
+          <div class="field">
+            <label>Approved By ke Signature <span class="hint">(optional)</span></label>
+            <input type="file" id="fSigAppr" accept="image/*">
+            <img class="sig-preview" id="sigApprPrev" alt="Approved by signature preview" style="display:none">
+            <button class="btn btn-danger btn-sm" id="btnClearSigAppr" type="button" style="display:none;margin-top:6px">Signature hatayein</button>
+          </div>
+        </div>
+
+        <hr class="divider">
+        <div class="action-row">
+          <button class="btn btn-teal" id="btnSave" type="button">💾 Sheet Save karein</button>
+          <button class="btn btn-primary" id="btnPrint" type="button">🖨️ Print / PDF</button>
+          <button class="btn btn-outline" id="btnNew" type="button">＋ Nayi Sheet</button>
+        </div>
+        <div class="toast" id="toast"></div>
+        <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Print dabane par sirf saaf A4 sheet print hogi. PDF ke liye print window mein <b>“Save as PDF”</b> select karein.</p>
+      </div>
+
+      <!-- History -->
+      <div class="panel" style="margin-top:14px">
+        <h2>Save ki hui Sheets (History)</h2>
+        <p class="sub">Koi bhi purani sheet dobara khol kar print kar sakte hain.</p>
+        <div class="field">
+          <input type="text" id="historySearch" placeholder="🔍 Search — number, subject, naam ya raqam likhein…">
+        </div>
+        <div id="historyList"></div>
+      </div>
+    </div>
+
+    <!-- ============ PREVIEW ============ -->
+    <div class="preview-wrap">
+      <div class="preview-head no-print">
+        <h2>Live Preview — A4 Sheet</h2>
+        <span style="font-size:13px;color:var(--muted)">Jo yahan dikhega, wahi print hoga</span>
+      </div>
+      <div class="paper-scroll">
+        <div class="sheet" id="sheet">
+          <div class="head">
+            <div class="title">MINUTE SHEET</div>
+            <div class="inst">(<span id="pInstitute">PIPS – ABBOTTABAD</span>)</div>
+          </div>
+          <div class="norow"><span class="no">Minute Sheet No <span id="pNo">35/2026</span></span></div>
+          <hr class="rule">
+          <div class="sheet-body">
+          <p class="subject">Subject: <b id="pSubject">Payment of Bill</b></p>
+          <ol class="points">
+            <li id="pPoint1">—</li>
+          </ol>
+          <div id="pTableWrap" style="display:none"><table class="details" id="pTable"></table></div>
+          <ol class="points" start="2">
+            <li id="pPoint2">—</li>
+            <li id="pPoint3" style="display:none"></li>
+          </ol>
+          <p class="wordsline" id="pWords" style="display:none"></p>
+
+          <div class="spacer"></div>
+
+          <div class="signrow">
+            <div class="dated">Dated:&nbsp; <span class="pDate">—</span></div>
+            <div class="signbox" id="signBoxPrep">
+              <img id="pSigPrep" alt="" style="display:none">
+              <div class="sigline">(<span id="pPrepTitle">Accountant</span> <span id="pPrepName">Amanat Ali</span>)</div>
+            </div>
+          </div>
+
+          <div class="signrow" id="chiefRow" style="display:none;margin-top:30mm">
+            <div class="dated">Dated:&nbsp; <span class="pDate">—</span></div>
+            <div class="signbox" id="signBoxChief">
+              <div class="sigline">(<span id="pChiefTitle">Chief Accountant</span> <span id="pChiefName">Usman Fareed</span>)</div>
+            </div>
+          </div>
+
+          <div class="approve-row">
+            <div class="dated">Dated:&nbsp; <span class="pDate">—</span></div>
+            <div class="mid">Approved By</div>
+            <div class="signbox" id="signBoxAppr">
+              <img id="pSigAppr" alt="" style="display:none">
+              <div class="sigline"><span id="pApprTitle">Managing Director</span><span id="pApprName"></span></div>
+            </div>
+          </div>
+          </div>
+        </div>
+      </div>
+      <p class="foot-note no-print">Sheet ka size asal A4 (210 × 297 mm) hai — print par bilkul sample jaisi lagegi.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------- Amount in words (Pakistani/Indian system) ---------- */
+  var ONES=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  var TENS=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+  function twoDigits(n){ return n<20 ? ONES[n] : (TENS[Math.floor(n/10)] + (n%10 ? " "+ONES[n%10] : "")); }
+  function threeDigits(n){ var h=Math.floor(n/100), r=n%100; return (h? ONES[h]+" Hundred"+(r?" ":"") : "") + (r? twoDigits(r):""); }
+  function amountInWords(num){
+    num = Math.floor(Math.abs(num||0));
+    if(num===0) return "Zero";
+    var parts=[];
+    var crore=Math.floor(num/10000000); num%=10000000;
+    var lakh=Math.floor(num/100000); num%=100000;
+    var thou=Math.floor(num/1000); num%=1000;
+    if(crore) parts.push(threeDigits(crore)+" Crore");
+    if(lakh) parts.push(twoDigits(lakh)+" Lakh");
+    if(thou) parts.push(twoDigits(thou)+" Thousand");
+    if(num) parts.push(threeDigits(num));
+    return parts.join(" ");
+  }
+  /* Amount with commas, Pakistani/Indian grouping (20,000 / 1,50,000) */
+  function fmtAmt(n){
+    n=Math.round(Math.abs(parseFloat(n)||0));
+    var s=String(n);
+    if(s.length<=3) return s;
+    var last=s.slice(-3), rest=s.slice(0,-3);
+    return rest.replace(/\B(?=(\d{2})+(?!\d))/g,",")+","+last;
+  }
+  function fmtDateLong(iso){
+    if(!iso) return "";
+    var d=new Date(iso+"T00:00:00");
+    if(isNaN(d)) return iso;
+    var months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+    return d.getDate()+" "+months[d.getMonth()]+" "+d.getFullYear();
+  }
+  function todayISO(){ var d=new Date(); var m=("0"+(d.getMonth()+1)).slice(-2), day=("0"+d.getDate()).slice(-2); return d.getFullYear()+"-"+m+"-"+day; }
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+  /* ---------- State & storage ---------- */
+  var LS_KEY="minuteSheetMakerDB_v1";
+  var state={
+    lastUsedNum:34, lastUsedYear:2026,   // sample sheet was 34/2026, so next is 35/2026
+    curNum:35, curYear:2026,
+    history:[],           // saved sheet records
+    customCats:[],        // staff-taught categories for Auto Mode
+    sigPrep:"", sigAppr:"", // data URLs (kept with settings, reused on new sheets)
+    prepName:"Amanat Ali", prepTitle:"Accountant", apprTitle:"Managing Director", apprName:"",
+    showChief:false, chiefName:"Usman Fareed", chiefTitle:"Chief Accountant",
+    institute:"PIPS – ABBOTTABAD"
+  };
+  var point1Manual=false, point2Manual=false;
+  var autoDetail="";   // professional Point-1 clause from the last Auto Mode run
+  var sheetType="normal";   // "normal" | "details" (multi-item table) | "quotation"
+  var sheetItems=[];        // [{name, amount, note}] — details items or quotation vendors
+  var quoteItem="";         // quotation sheets: what is being purchased, e.g. "stationery items"
+  var dirHandle=null, sheetsDirHandle=null, dbFolderName="";
+
+  function persistLocal(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ /* storage full/blocked: FS folder still works */ }
+  }
+  function loadLocal(){
+    try{
+      var raw=localStorage.getItem(LS_KEY);
+      if(raw){ var s=JSON.parse(raw); if(s && typeof s==="object"){ for(var k in state){ if(s[k]!==undefined) state[k]=s[k]; } } }
+    }catch(e){}
+    // If a fresh year started and no sheet yet this year, keep it simple: year follows current sheet year field.
+  }
+
+  /* ---------- IndexedDB: remember folder handle ---------- */
+  function idbOpen(){ return new Promise(function(res,rej){ var r=indexedDB.open("minute-sheet-maker",1); r.onupgradeneeded=function(){ r.result.createObjectStore("kv"); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }); }
+  function idbSet(key,val){ return idbOpen().then(function(db){ return new Promise(function(res,rej){ var tx=db.transaction("kv","readwrite"); tx.objectStore("kv").put(val,key); tx.oncomplete=res; tx.onerror=function(){rej(tx.error);}; }); }); }
+  function idbGet(key){ return idbOpen().then(function(db){ return new Promise(function(res,rej){ var rq=db.transaction("kv","readonly").objectStore("kv").get(key); rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){rej(rq.error);}; }); }); }
+
+  /* ---------- File System Access: write into "Minute Sheets" folder ---------- */
+  function dbObject(){
+    return { app:"Minute Sheet Maker", version:1, savedAt:new Date().toISOString(),
+      lastUsedNum:state.lastUsedNum, lastUsedYear:state.lastUsedYear,
+      settings:{ institute:state.institute, prepName:state.prepName, prepTitle:state.prepTitle, apprTitle:state.apprTitle, apprName:state.apprName, showChief:state.showChief, chiefName:state.chiefName, chiefTitle:state.chiefTitle },
+      customCategories: state.customCats || [],
+      history: state.history };
+  }
+  function writeFile(dir,name,text){
+    return dir.getFileHandle(name,{create:true}).then(function(fh){ return fh.createWritable(); }).then(function(w){ return w.write(text).then(function(){ return w.close(); }); });
+  }
+  function syncToFolder(){
+    if(!sheetsDirHandle) return Promise.resolve(false);
+    var jobs=[ writeFile(sheetsDirHandle,"database.json", JSON.stringify(dbObject(),null,2)) ];
+    state.history.forEach(function(rec){
+      jobs.push(writeFile(sheetsDirHandle, "Sheet-"+rec.num+"-"+rec.year+".json", JSON.stringify(rec,null,2)));
+    });
+    return Promise.all(jobs).then(function(){ return true; }).catch(function(){ return false; });
+  }
+  function saveEverywhere(){
+    persistLocal();
+    return syncToFolder();
+  }
+  function setDbBarConnected(name){
+    $("dbBar").classList.add("ok");
+    dbFolderName=name;
+    $("dbLocText").innerHTML="Database Location: <b>"+esc(name)+" / Minute Sheets</b> — har sheet aapke apne computer par is folder mein save ho rahi hai. ✓";
+    $("dbHelp").textContent="Folder change karna ho to dobara “Database Location chunein” dabayein.";
+    $("btnPickFolder").textContent="📁 Location badlein";
+  }
+  function setDbBarFallback(){
+    $("dbBar").classList.remove("ok");
+    $("dbLocText").innerHTML="Abhi koi computer folder select nahi hua. Data filhal <b>isi app / browser</b> mein save ho raha hai.";
+    $("dbHelp").innerHTML="Apne computer ki disk (masalan <b>D:</b>) par folder select karein — app wahan <b>“Minute Sheets”</b> folder bana kar har sheet wahan save karegi, taake data kabhi zaya na ho. Ya <b>Export Database</b> se file download karke khud “Minute Sheets” folder mein rakh lein.";
+  }
+  /* Visible status line INSIDE the database bar — feedback appears exactly where the user clicked */
+  function dbSay(html, kind){
+    var s=$("dbStatus");
+    s.innerHTML=html;
+    s.className="db-status show "+(kind||"info");
+  }
+  function inPreviewFrame(){
+    try{ return window.self!==window.top; }catch(e){ return true; }
+  }
+  function pickerBlockedHelp(){
+    if(inPreviewFrame()){
+      return "<b>Folder wali window yahan (Muse app ke preview ke andar) nahi khul sakti</b> — browser preview ke andar computer ke folder select karne ki ijazat nahi deta, is liye button dabane par kuch nazar nahi aata.<br><br>"
+        +"<b>Hal — 2 minute ka kaam:</b><br>"
+        +"1) Ye file apne computer par <b>download</b> karein (jo HTML file aap ko bheji gayi thi, wahi).<br>"
+        +"2) Us file ko computer par <b>Chrome ya Edge</b> mein kholein (file par double-click, ya Chrome mein Ctrl+O).<br>"
+        +"3) Wahan upar yehi button <b>“Database Location chunein”</b> dabayein — folder wali window foran khul jayegi, apni disk (masalan <b>D:</b>) select karein.<br><br>"
+        +"Tab tak data yahin app mein mehfooz save ho raha hai, aur <b>Export Database</b> se file download karke bhi backup rakh sakte hain.";
+    }
+    return "<b>Folder wali window nahi khul saki.</b> Ye sahulat sirf <b>Chrome ya Edge (Windows)</b> mein chalti hai — agar aap kisi aur browser ya mobile par hain to wahan folder select nahi hoga. Computer par Chrome/Edge mein ye page khol kar dobara try karein. Tab tak data isi app mein save ho raha hai, aur <b>Export Database</b> se backup file download kar sakte hain.";
+  }
+  function connectFolder(handle, saveHandle){
+    dbSay("Folder mil gaya — andar <b>“Minute Sheets”</b> folder bana kar database tayyar kiya ja raha hai…","info");
+    return handle.getDirectoryHandle("Minute Sheets",{create:true}).then(function(sub){
+      dirHandle=handle; sheetsDirHandle=sub;
+      setDbBarConnected(handle.name||"Selected Folder");
+      dbSay("✓ <b>Database Location set ho gaya:</b> "+esc(handle.name||"Selected Folder")+" / Minute Sheets — ab har sheet khud is folder mein save hogi.","good");
+      if(saveHandle){ idbSet("dirHandle",handle).catch(function(){}); }
+      // Try reading an existing database.json from the folder to restore counter/history
+      return sub.getFileHandle("database.json").then(function(fh){ return fh.getFile(); }).then(function(f){ return f.text(); }).then(function(txt){
+        try{
+          var d=JSON.parse(txt);
+          if(d){
+            if(typeof d.lastUsedNum==="number" && d.lastUsedNum>=state.lastUsedNum){ state.lastUsedNum=d.lastUsedNum; state.lastUsedYear=d.lastUsedYear||state.lastUsedYear; }
+            if(Array.isArray(d.history) && d.history.length>=state.history.length){ state.history=d.history; }
+            if(d.settings){ state.institute=d.settings.institute||state.institute; state.prepName=d.settings.prepName||state.prepName; state.prepTitle=d.settings.prepTitle||state.prepTitle; state.apprTitle=d.settings.apprTitle||state.apprTitle; if(d.settings.apprName!==undefined) state.apprName=d.settings.apprName; if(d.settings.showChief!==undefined) state.showChief=!!d.settings.showChief; state.chiefName=d.settings.chiefName||state.chiefName; state.chiefTitle=d.settings.chiefTitle||state.chiefTitle; }
+            if(Array.isArray(d.customCategories) && d.customCategories.length){ state.customCats=d.customCategories; }
+            applySettingsToForm(); bumpCurrentIfNeeded(); renderAll(); renderCustomCats();
+          }
+        }catch(e){}
+        return saveEverywhere();
+      }).catch(function(){ return saveEverywhere(); });
+    });
+  }
+  function tryReconnect(){
+    if(!window.indexedDB) return;
+    idbGet("dirHandle").then(function(h){
+      if(!h) return;
+      var ask = h.queryPermission ? h.queryPermission({mode:"readwrite"}) : Promise.resolve("prompt");
+      ask.then(function(p){
+        if(p==="granted"){ connectFolder(h,false); }
+        else{
+          $("dbLocText").innerHTML="Pehle select kiya gaya folder: <b>"+esc(h.name||"")+" / Minute Sheets</b> — dobara connect karne ke liye button dabayein (browser ijazat mangega).";
+          $("btnPickFolder").textContent="📁 Folder dobara connect karein";
+          pendingReconnectHandle=h;
+        }
+      }).catch(function(){});
+    }).catch(function(){});
+  }
+  var pendingReconnectHandle=null;
+
+  $("btnPickFolder").addEventListener("click", function(){
+    dbSay("Folder select karne ki window kholi ja rahi hai…","info");
+    if(pendingReconnectHandle){
+      var h=pendingReconnectHandle; pendingReconnectHandle=null;
+      (h.requestPermission ? h.requestPermission({mode:"readwrite"}) : Promise.resolve("granted")).then(function(p){
+        if(p==="granted"){ connectFolder(h,true).then(function(){ showToast("Database folder connect ho gaya ✓","good"); }); }
+        else pickNewFolder();
+      }).catch(function(){ pickNewFolder(); });
+      return;
+    }
+    pickNewFolder();
+  });
+  function pickNewFolder(){
+    if(!window.showDirectoryPicker){
+      dbSay(pickerBlockedHelp(),"err");
+      showToast("Folder wali window is jagah nahi khul sakti — upar Database Location wale hisay mein hal likha hai.","warn");
+      return;
+    }
+    var pickerPromise;
+    try{
+      pickerPromise=window.showDirectoryPicker({mode:"readwrite"});
+    }catch(e){
+      dbSay(pickerBlockedHelp(),"err");
+      return;
+    }
+    pickerPromise.then(function(handle){
+      return connectFolder(handle,true);
+    }).then(function(){ showToast("Database tayyar hai — ab har sheet “Minute Sheets” folder mein save hogi ✓","good"); })
+    .catch(function(e){
+      if(e && e.name==="AbortError"){
+        dbSay("Folder select <b>cancel</b> ho gaya — koi folder nahi chuna gaya. Jab tayyar hon, button dobara dabayein aur apni disk ka folder select karein.","info");
+      } else if(e && (e.name==="SecurityError" || e.name==="NotAllowedError" || e.name==="TypeError")){
+        dbSay(pickerBlockedHelp(),"err");
+      } else {
+        dbSay("<b>Folder select nahi ho saka</b>"+(e && e.message ? " — wajah: "+esc(e.message) : "")+". Dobara try karein; agar phir na ho to ye page computer par Chrome/Edge mein khol kar try karein.","err");
+      }
+    });
+  }
+
+  /* ---------- Form helpers ---------- */
+  function val(id){ return $(id).value.trim(); }
+  /* ----- Details-table / quotation helpers ----- */
+  function cleanItems(){
+    return sheetItems.filter(function(it){ return it && (String(it.name||"").trim() || parseFloat(it.amount)>0); })
+      .map(function(it){ return { name:String(it.name||"").trim(), amount:parseFloat(it.amount)||0, note:String(it.note||"").trim() }; });
+  }
+  function itemsTotal(){ return cleanItems().reduce(function(s,it){ return s+it.amount; },0); }
+  function lowestItem(){
+    var list=cleanItems().filter(function(it){ return it.amount>0; });
+    if(!list.length) return null;
+    return list.reduce(function(a,b){ return b.amount<a.amount?b:a; });
+  }
+  function sheetAmountUsed(){
+    if(sheetType==="details") return itemsTotal();
+    if(sheetType==="quotation"){ var l=lowestItem(); return l?l.amount:0; }
+    return parseFloat(val("fAmount"))||0;
+  }
+  function monthPartFromText(t){
+    var m=findMonth(String(t||""));
+    return m ? " for the month of "+m.full+" "+(m.year||new Date().getFullYear()) : "";
+  }
+  function ensureSentence(t){
+    t=String(t||"").trim().replace(/\s+/g," ");
+    if(!t) return "";
+    t=t.charAt(0).toUpperCase()+t.slice(1);
+    if(!/[.!?]$/.test(t)) t+=".";
+    return t;
+  }
+  function autoPoint1(){
+    if(sheetType==="details"){
+      var t=itemsTotal();
+      if(!t && !cleanItems().length) return "";
+      return "A sum of Rs. "+fmtAmt(t)+"/- is required for payment of bills"+monthPartFromText(val("fPurpose"))+". Details are as under:";
+    }
+    if(sheetType==="quotation"){
+      var need=val("fPurpose");
+      if(need) return ensureSentence(need);
+      return "Quotations have been received from the following vendors for the required items, as per the attached quotation lists. Details are as under:";
+    }
+    var amt=parseFloat(val("fAmount"))||0, purp=val("fPurpose");
+    if(autoDetail) return composePoint1(amt, autoDetail);
+    if(!amt && !purp) return "";
+    if(!purp) return composePoint1(amt, "");
+    return composePoint1(amt, clauseFromPhrase(purp));
+  }
+  function autoPoint2(){
+    if(sheetType==="quotation"){
+      var low=lowestItem();
+      if(!low) return "";
+      return "In view of the above, it is therefore requested that the quotation of "+low.name+" amounting to Rs. "+fmtAmt(low.amount)+"/- may kindly be approved for the purchase of "+(quoteItem||"the required items")+".";
+    }
+    if(sheetType==="details"){
+      var t=itemsTotal();
+      if(!t && !cleanItems().length) return "";
+      return composePoint2(t);
+    }
+    var amt=parseFloat(val("fAmount"))||0;
+    if(!amt && !val("fPurpose")) return "";
+    return composePoint2(amt);
+  }
+  function refreshAutoPoints(force){
+    if(force || !point1Manual) $("fPoint1").value=autoPoint1();
+    if(force || !point2Manual) $("fPoint2").value=autoPoint2();
+  }
+  function applySettingsToForm(){
+    $("fInstitute").value=state.institute||"";
+    $("fPrepName").value=state.prepName||"";
+    $("fPrepTitle").value=state.prepTitle||"";
+    $("fApprTitle").value=state.apprTitle||"";
+    $("fApprName").value=state.apprName||"";
+    $("fShowChief").checked=!!state.showChief;
+    $("chiefFields").style.display=state.showChief?"":"none";
+    $("fChiefName").value=state.chiefName||"";
+    $("fChiefTitle").value=state.chiefTitle||"";
+    if(state.sigPrep){ showSig("Prep",state.sigPrep); }
+    if(state.sigAppr){ showSig("Appr",state.sigAppr); }
+  }
+  function bumpCurrentIfNeeded(){
+    // current sheet number is always lastUsed + 1 unless staff is editing an opened old sheet
+    if(!editingRecordId){ state.curNum=state.lastUsedNum+1; state.curYear=state.lastUsedYear; }
+  }
+  var editingRecordId=null;
+
+  /* ---------- Render preview + form bits ---------- */
+  function renderAll(){
+    $("sheetNoDisplay").textContent="Minute Sheet No "+state.curNum+"/"+state.curYear;
+    $("fNoNum").value=state.curNum; $("fNoYear").value=state.curYear;
+    $("pNo").textContent=state.curNum+"/"+state.curYear;
+    $("pInstitute").textContent=val("fInstitute")||"PIPS – ABBOTTABAD";
+    $("pSubject").textContent=val("fSubject")||"—";
+    $("pPoint1").textContent=val("fPoint1")||"—";
+    $("pPoint2").textContent=val("fPoint2")||"—";
+    var p3=val("fPoint3");
+    $("pPoint3").style.display=p3?"":"none"; $("pPoint3").textContent=p3;
+    if(sheetType!=="normal"){ var used0=sheetAmountUsed(); if(used0>0) $("fAmount").value=used0; }
+    var amt=parseFloat(val("fAmount"));
+    if(amt>0){
+      var w="Rupees "+amountInWords(amt)+" Only";
+      $("wordsBox").textContent="Amount in words: "+w;
+      $("pWords").style.display=""; $("pWords").textContent="Amount in Words: "+w;
+    } else {
+      $("wordsBox").textContent="Amount in words: —";
+      $("pWords").style.display="none";
+    }
+    var dl=fmtDateLong($("fDate").value);
+    var dates=document.querySelectorAll(".pDate");
+    for(var i=0;i<dates.length;i++) dates[i].textContent=dl||"—";
+    $("pPrepName").textContent=val("fPrepName");
+    $("pPrepTitle").textContent=val("fPrepTitle");
+    $("pApprTitle").textContent=val("fApprTitle");
+    $("pApprName").textContent=val("fApprName") ? " "+val("fApprName") : "";
+    /* Chief Accountant (optional third signatory) */
+    var showChief=$("fShowChief").checked;
+    $("chiefRow").style.display=showChief?"":"none";
+    $("pChiefName").textContent=val("fChiefName");
+    $("pChiefTitle").textContent=val("fChiefTitle");
+    /* Details / quotation table on the sheet */
+    renderSheetTable();
+    renderHistory();
+  }
+  function renderSheetTable(){
+    var wrap=$("pTableWrap"), tbl=$("pTable");
+    if(sheetType==="normal"){ wrap.style.display="none"; tbl.innerHTML=""; return; }
+    var list=cleanItems();
+    if(!list.length){ wrap.style.display="none"; tbl.innerHTML=""; return; }
+    var low=(sheetType==="quotation") ? lowestItem() : null;
+    var html='<tr><th class="sno">S/No</th><th>Details</th><th class="amt">Amount (Rs.)</th></tr>';
+    list.forEach(function(it,i){
+      var isLow=low && it===low;
+      var det=esc(it.name)+(it.note?" ("+esc(it.note)+")":"")+(isLow?" — Lowest":"");
+      html+='<tr'+(isLow?' class="lowest"':'')+'><td class="sno">'+(i+1)+'</td><td>'+det+'</td><td class="amt">'+fmtAmt(it.amount)+'</td></tr>';
+    });
+    if(sheetType==="details") html+='<tr class="total"><td></td><td style="text-align:right">TOTAL</td><td class="amt">'+fmtAmt(itemsTotal())+'</td></tr>';
+    tbl.innerHTML=html;
+    wrap.style.display="";
+    /* Sheet amount follows the table: TOTAL for details, lowest quotation for quotation */
+    var used=sheetAmountUsed();
+    if(used>0) $("fAmount").value=used;
+  }
+  function renderHistory(){
+    var box=$("historyList");
+    if(!state.history.length){ box.innerHTML='<div class="empty">Abhi koi sheet save nahi hui.<br>Upar form bhar kar “Sheet Save karein” dabayein.</div>'; return; }
+    var q=(historyFilter||"").trim().toLowerCase();
+    var list=state.history.slice().reverse().filter(function(r){
+      if(!q) return true;
+      var hay=(r.num+"/"+r.year+" "+(r.subject||"")+" "+(r.purpose||"")+" "+(r.amount||"")+" "+(fmtDateLong(r.date)||"")).toLowerCase();
+      return hay.indexOf(q)>=0;
+    });
+    if(!list.length){ box.innerHTML='<div class="empty">Is search se koi sheet nahi mili.</div>'; return; }
+    var html="";
+    list.forEach(function(r){
+      html+='<div class="history-item"><div class="t">Minute Sheet No '+esc(r.num)+'/'+esc(r.year)+' — '+esc(r.subject||"")+'</div>'
+        +'<div class="m">Rs. '+esc(r.amount||"—")+' &nbsp;•&nbsp; '+esc(fmtDateLong(r.date)||r.date||"")+' &nbsp;•&nbsp; '+esc(r.purpose||"")+'</div>'
+        +'<div class="row"><button class="btn btn-outline btn-sm" data-open="'+r.id+'" type="button">Kholen (Open)</button>'
+        +'<button class="btn btn-danger btn-sm" data-del="'+r.id+'" type="button">Delete</button></div></div>';
+    });
+    box.innerHTML=html;
+    var opens=box.querySelectorAll("[data-open]"), dels=box.querySelectorAll("[data-del]"), i;
+    for(i=0;i<opens.length;i++) opens[i].addEventListener("click",function(){ openRecord(this.getAttribute("data-open")); });
+    for(i=0;i<dels.length;i++) dels[i].addEventListener("click",function(){ deleteRecord(this.getAttribute("data-del")); });
+  }
+  function showToast(msg,type){
+    var t=$("toast"); t.textContent=msg; t.className="toast show "+(type||"good");
+    setTimeout(function(){ t.classList.remove("show"); }, 6000);
+  }
+
+  /* ---------- AUTO MODE: offline smart parser (no internet, no API) ---------- */
+  var MONTHS_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var MONTH_MAP={jan:0,january:0,feb:1,february:1,mar:2,march:2,apr:3,april:3,may:4,jun:5,june:5,jul:6,july:6,aug:7,august:7,sep:8,sept:8,september:8,oct:9,october:9,nov:10,november:10,dec:11,december:11};
+  var NUMWORDS={ek:1,do:2,teen:3,char:4,chaar:4,paanch:5,chhe:6,saat:7,aath:8,nau:9,das:10,gyarah:11,barah:12,terah:13,chaudah:14,pandrah:15,solah:16,satrah:17,atharah:18,unees:19,bees:20,iktees:31,tees:30,chalees:40,pachas:50,pachaas:50,saath:60,sattar:70,assi:80,nabbe:90,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+  var STOPW={loan:1,qarz:1,advance:1,salary:1,tankhwah:1,tankha:1,bill:1,ka:1,ki:1,ko:1,ke:1,liye:1,lie:1,hai:1,hain:1,denay:1,dena:1,chahiye:1,jama:1,karwani:1,karwana:1,for:1,the:1,of:1,to:1,payment:1,pay:1,rs:1,rupees:1,month:1,mahina:1,shop:1,expenses:1,expense:1,kharcha:1,charges:1,charge:1,fee:1,fees:1,and:1,stationery:1,stationary:1,exam:1,examination:1,imtihan:1,purchase:1,material:1,lab:1,laboratory:1,petty:1,cash:1,guest:1,guests:1,mehman:1,mehmanon:1,refreshment:1,hospitality:1,visitor:1,newspaper:1,newspapers:1,akhbar:1,rent:1,kiraya:1,building:1,imarat:1,fuel:1,petrol:1,diesel:1,maintenance:1,maintainance:1,repair:1,marammat:1,kitchen:1,bawarchi:1,khana:1,fare:1,fares:1,travel:1,safar:1,ta:1,transport:1,gift:1,gifts:1,donation:1,donations:1,tohfa:1,advertisement:1,advertising:1,ads:1,ad:1,ishtehaar:1,marketing:1,publicity:1,lpg:1,cylinder:1,gas:1,bijli:1,electricity:1,electric:1,water:1,pani:1,telephone:1,phone:1,internet:1,ptcl:1,utility:1,utilities:1,aust:1,renewal:1,renew:1,registration:1,register:1,inspection:1,affiliation:1,examiner:1,external:1,invigilation:1,duty:1,paper:1,setter:1,printing:1,photocopy:1,courier:1,postage:1,dak:1,furniture:1,computer:1,laptop:1,equipment:1,office:1,college:1,cleaning:1,safai:1,security:1,guard:1,guards:1,event:1,function:1,seminar:1,ceremony:1,library:1,books:1,book:1,bank:1,refund:1,student:1,students:1,routine:1,daily:1,miscellaneous:1,misc:1,roz:1,marra:1,milk:1,doodh:1,walay:1,wala:1,wali:1,items:1,chezein:1,submission:1,submit:1,council:1,pharmacy:1,generator:1,vehicle:1,chai:1};
+  var historyFilter="";
+
+  function findMonth(text){
+    var re=/\b(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\b\s*,?\s*(\d{2,4}(?!\d))?/i;
+    var m=text.match(re);
+    if(!m) return null;
+    var year=null;
+    if(m[2]){ var y=parseInt(m[2],10); year = y<100 ? 2000+y : y; }
+    return { full: MONTHS_FULL[MONTH_MAP[m[1].toLowerCase()]], written: m[0], year: year };
+  }
+  function wordAmount(text){
+    var re=/([a-z]+|\d[\d,]*)\s+(crore|lakh|lac|hazar|thousand|sau|hundred)\b/gi, m, best=null;
+    var mult={crore:10000000,lakh:100000,lac:100000,hazar:1000,thousand:1000,sau:100,hundred:100};
+    while((m=re.exec(text))!==null){
+      var n=NUMWORDS[m[1].toLowerCase()];
+      if(n===undefined){ var d=parseFloat(m[1].replace(/,/g,"")); if(!isNaN(d)) n=d; }
+      if(n===undefined) continue;
+      var v=n*mult[m[2].toLowerCase()];
+      if(!best || v>best.value) best={value:v, text:m[0]};
+    }
+    return best;
+  }
+  function digitAmount(text){
+    var re=/(?:\brs\.?\s*)?(\d{1,3}(?:,\d{3})+|\d+)/gi, m, best=0;
+    while((m=re.exec(text))!==null){ var v=parseFloat(m[1].replace(/,/g,"")); if(v>best) best=v; }
+    return best;
+  }
+  function extractName(raw, month, wa){
+    var t=" "+raw+" ";
+    if(month) t=t.replace(month.written," ");
+    if(wa) t=t.replace(wa.text," ");
+    t=t.replace(/(?:\brs\.?\s*)?\d[\d,]*/gi," ");
+    var words=t.replace(/[^A-Za-z\s]/g," ").split(/\s+/), out=[], i;
+    for(i=0;i<words.length;i++){
+      var w=words[i]; if(!w) continue;
+      if(STOPW[w.toLowerCase()]) continue;
+      if(MONTH_MAP[w.toLowerCase()]!==undefined) continue;
+      out.push(w);
+    }
+    return out.join(" ").trim();
+  }
+  function titleCase(s){ return s.replace(/\w\S*/g,function(w){ if(/^(lpg|md|aust|ptcl)$/i.test(w)) return w.toUpperCase(); if(w.length<=3 && w===w.toUpperCase() && /[A-Z]/.test(w)) return w; return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase(); }); }
+  /* One segment of a multi-item / quotation line: pull out its amount
+     (digits or "50 hazar" style) and keep the remaining words as its name. */
+  function parseItemSegment(seg){
+    var s=String(seg||" ");
+    var wa=wordAmount(s), amt=0;
+    if(wa){ amt=wa.value; s=s.replace(wa.text," "); }
+    else amt=digitAmount(s);
+    s=s.replace(/(?:\brs\.?\s*)?\d[\d,]*/gi," ");
+    var words=s.replace(/[^A-Za-z\s]/g," ").split(/\s+/), out=[], i;
+    for(i=0;i<words.length;i++){
+      var w=words[i]; if(!w) continue;
+      if(FILLERW[w.toLowerCase()]) continue;
+      if(MONTH_MAP[w.toLowerCase()]!==undefined) continue;
+      if(NUMWORDS[w.toLowerCase()]!==undefined) continue;
+      out.push(w);
+    }
+    return { name: titleCase(out.join(" ").trim()), amount: amt, note:"" };
+  }
+  /* Fallback wording: keep the staff member's OWN words — remove only the
+     amount, the month and pure grammar fillers, never content words. */
+  var FILLERW={ka:1,ki:1,ko:1,ke:1,liye:1,lie:1,hai:1,hain:1,denay:1,dena:1,chahiye:1,jama:1,karwani:1,karwana:1,for:1,the:1,of:1,to:1,and:1,rs:1,rupees:1,month:1,mahina:1};
+  function fallbackWords(raw, month, wa){
+    var t=" "+raw+" ";
+    if(month) t=t.replace(month.written," ");
+    if(wa) t=t.replace(wa.text," ");
+    t=t.replace(/(?:\brs\.?\s*)?\d[\d,]*/gi," ");
+    var words=t.replace(/[^A-Za-z\s]/g," ").split(/\s+/), out=[], i;
+    for(i=0;i<words.length;i++){
+      var w=words[i]; if(!w) continue;
+      if(FILLERW[w.toLowerCase()]) continue;
+      if(MONTH_MAP[w.toLowerCase()]!==undefined) continue;
+      if(NUMWORDS[w.toLowerCase()]!==undefined) continue;
+      out.push(w);
+    }
+    return out.join(" ").trim();
+  }
+
+  /* ---------- Professional sentence builders ----------
+     The system carries ALL the grammar: articles (the/a/an), connectors
+     (for the payment of / for the purchase of / for the grant of), full
+     month + year, comma-formatted amounts, and complete sentences —
+     never a bare fragment like "for Bill." Staff type rough lines;
+     the output is always polished office English. */
+  function clauseFromPhrase(p){
+    p=String(p||"").trim().replace(/\.$/,"");
+    if(!p) return "for the above-mentioned expenses";
+    var lp=p.toLowerCase();
+    if(lp.indexOf("payment of ")===0) return "for the payment of "+p.slice(11);
+    if(lp.indexOf("purchase of ")===0) return "for the purchase of "+p.slice(12);
+    if(lp.indexOf("submission of ")===0) return "for the submission of "+p.slice(14);
+    return "for "+p;
+  }
+  function composePoint1(amount, detail){
+    var head = amount ? "A sum of Rs. "+fmtAmt(amount)+"/- is required" : "A sum is required";
+    return head+" "+(detail||"for the above-mentioned expenses")+".";
+  }
+  function composePoint2(amount){
+    if(amount) return "In view of the above, it is therefore requested that a sum of Rs. "+fmtAmt(amount)+"/- may kindly be approved for further payment.";
+    return "In view of the above, it is therefore requested that the above-mentioned amount may kindly be approved for further payment.";
+  }
+
+  /* Derive the sheet SUBJECT from the recognised purpose, so the subject is
+     never stuck on the generic "Payment of Bill" when a category matched. */
+  function subjectFromPurpose(p){
+    if(!p) return "Payment of Bill";
+    var s=String(p).replace(/\s+for the month of .*$/i,"").trim();
+    if(!s) return "Payment of Bill";
+    if(/^payment of /i.test(s)) return "Payment of "+s.slice(11);
+    if(/^purchase of /i.test(s)) return "Purchase of "+s.slice(12);
+    if(/^submission of /i.test(s)) return "Submission of "+s.slice(14);
+    return s.charAt(0).toUpperCase()+s.slice(1);
+  }
+
+  function parseAutoLine(rawInput){
+    var raw=String(rawInput||"").trim().replace(/\s+/g," ");
+    var low=raw.toLowerCase();
+    var month=findMonth(raw);
+    var work=raw;
+    if(month) work=work.replace(month.written," ");
+    var wa=wordAmount(work);
+    var amount=0;
+    if(wa){ amount=wa.value; work=work.replace(wa.text," "); }
+    else amount=digitAmount(work);
+    var monthPhrase = month ? " for the month of "+month.full+" "+(month.year||new Date().getFullYear()) : "";
+    var name=extractName(raw, month, wa);
+    var subject="Payment of Bill", purpose="", cat="", fallbackDetail="", subjectLocked=false;
+    var detailOverride="";   // specific professional Point-1 clause set by a branch below
+    var hasAust=/\baust\b/.test(low);
+
+    /* Staff-taught categories are checked FIRST — their office wording wins. */
+    var customHit=matchCustomCat(low, name, month);
+    if(customHit) return { subject:customHit.subject, amount:amount, purpose:customHit.purpose, detail:customHit.detail, cat:customHit.name+" — apni category" };
+
+    /* QUOTATION sheet: "Quotation stationery Faizan 69142, National 73371, Saad 92475"
+       — vendor rows, the lowest is selected for approval automatically. */
+    if(/quotation|quote/.test(low)){
+      var qItem="the required items";
+      if(/stationer/.test(low)) qItem="stationery items";
+      else if(/furniture/.test(low)) qItem="furniture items";
+      else if(/lab|experiment/.test(low)) qItem="lab material";
+      else if(/book/.test(low)) qItem="books";
+      else if(/equipment/.test(low)) qItem="equipment";
+      else if(/computer|laptop/.test(low)) qItem="computer and IT equipment";
+      var qWork=work.replace(/quotations?|quotes?/gi," ").replace(/(\d),(\d)/g,"$1$2").replace(/(\d),(\d)/g,"$1$2");
+      var qSegs=qWork.split(/\+|,/), qItems=[], qi;
+      for(qi=0;qi<qSegs.length;qi++){
+        var qs=parseItemSegment(qSegs[qi]);
+        if(qi===0 && qs.name){
+          /* "Quotation stationery Faizan…" — the item word leads the first
+             segment; drop only that leading word, vendor names stay intact. */
+          qs.name=qs.name.replace(/^(Stationery|Furniture|Books?|Equipment|Lab Material|Computer)\s+/i,"").trim() || qs.name;
+        }
+        if(qs.amount>0 && qs.name) qItems.push(qs);
+      }
+      if(qItems.length>=2){
+        var qLow=qItems.reduce(function(a,b){ return b.amount<a.amount?b:a; });
+        var qNeed = qItem==="stationery items"
+          ? "Miscellaneous stationery items are required for the smooth functioning of the college. Quotations received from the following vendors are as under for approval, as per the attached quotation lists."
+          : "Quotations have been received from the following vendors for the purchase of "+qItem+", as per the attached quotation lists. Details are as under:";
+        return { type:"quotation", items:qItems, quoteItem:qItem, amount:qLow.amount,
+          subject:"Quotation for "+titleCase(qItem), purpose:qNeed, detail:"", cat:"Quotation Approval" };
+      }
+    }
+
+    /* MULTI-ITEM sheet: items separated by "+" (or commas), each with its own
+       amount — one sheet, Details table, TOTAL is the sum (real Sheet 30/2026 style). */
+    var workC=work.replace(/(\d),(\d)/g,"$1$2").replace(/(\d),(\d)/g,"$1$2");
+    var segParts = workC.indexOf("+")>=0 ? workC.split("+") : (workC.indexOf(",")>=0 ? workC.split(",") : null);
+    if(segParts && segParts.length>=2){
+      var mItems=[], mi, mOk=true;
+      for(mi=0;mi<segParts.length;mi++){
+        var ms=parseItemSegment(segParts[mi]);
+        if(!(ms.amount>0 && ms.name)) { mOk=false; break; }
+        mItems.push(ms);
+      }
+      if(mOk && mItems.length>=2){
+        var mTotal=mItems.reduce(function(s2,it){ return s2+it.amount; },0);
+        return { type:"details", items:mItems, amount:mTotal, subject:"Payment of Bills",
+          purpose:"Payment of bills"+monthPhrase, detail:"", cat:"Details Table — kai items" };
+      }
+    }
+
+    if(/income tax|tax return/.test(low)){
+      cat="Income Tax Return"; subject="Payment of Income Tax Return";
+      var tyM=raw.match(/(\d{4})\s*\/\s*(\d{2,4})/);
+      var tyTxt=tyM ? (tyM[1]+"/"+tyM[2]) : "";
+      purpose="payment of Income Tax Return"+(tyTxt?" "+tyTxt:"");
+      detailOverride="for the payment of income tax on account of the Annual Income Tax Return"+(tyTxt?" "+tyTxt:"")+" of PIPS College Accounts";
+    }
+    else if(hasAust && /(exam|examination)/.test(low) && !/stationer/.test(low)){ cat="Exam Fee — AUST"; purpose="submission of Examination Fee to AUST"; }
+    else if(/renew/.test(low)){ cat="Renewal Fee"; purpose="payment of Renewal Fee"+(hasAust?" to AUST":""); }
+    else if(/regist/.test(low)){ cat="Registration Fee"; purpose="payment of Registration Fee"+(hasAust?" to AUST":""); }
+    else if(/inspection|affiliation|pharmacy council/.test(low)){ cat="Inspection / Affiliation Charges"; purpose="payment of Inspection / Affiliation Charges"+(hasAust?" to AUST":(/pharmacy council/.test(low)?" to Pharmacy Council":"")); }
+    else if(/external examiner|invigil|paper setter|examiner/.test(low)){ cat="External Examiner / Invigilation Duty"; purpose="payment of External Examiner / Invigilation Duty Charges"+(name?" to "+name:""); }
+    else if(/lpg|cylinder/.test(low)){ cat="LPG Cylinder"; purpose="LPG Cylinder"; }
+    else if(/\bloan\b|qarz/.test(low)){ cat="Loan"; subject="Loan"; purpose="LOAN"+(name?" FOR "+name.toUpperCase():""); }
+    else if(/advance/.test(low) && /(salary|tankhwah|tankha)/.test(low)){
+      cat="Advance Salary"; subject="Advance Salary";
+      var p=raw;
+      if(wa) p=p.replace(wa.text," ");
+      else if(amount) p=p.replace(String(amount)," ").replace(amount.toLocaleString("en-US")," ");
+      p=p.replace(/\brs\.?\b/gi," ").replace(/\s+/g," ").replace(/[\s,;.]+$/,"").trim();
+      purpose=p||"Advance salary";
+    }
+    else if(/(salary|tankhwah|tankha)/.test(low)){ cat="Monthly Salary"; purpose="payment of Salary"+monthPhrase; }
+    else if(/(bijli|electric|gas|pani|water|telephone|phone|internet|ptcl|utilit|flash)/.test(low) && (/bill/.test(low) || /bijli|utilit|flash/.test(low))){
+      var sub;
+      if(/flash/.test(low)) sub="Internet Bill";
+      else if(/bijli|electric/.test(low)) sub="Electricity Bill";
+      else if(/gas/.test(low)) sub="Gas Bill";
+      else if(/pani|water/.test(low)) sub="Water Bill";
+      else if(/internet/.test(low)) sub="Internet Bill";
+      else if(/telephone|phone|ptcl/.test(low)) sub="Telephone Bill";
+      else sub="Utilities Bill";
+      cat="Utilities Bill";
+      if(/flash/.test(low)){ purpose="payment of Internet Bill (Flash Fiber)"+monthPhrase; subject="Payment of Internet Bill"; detailOverride="for the payment of the Flash Fiber internet bill"+monthPhrase+", as per the attached bill"; }
+      else if(/ptcl/.test(low)){ purpose="payment of PTCL Telephone Bill"+monthPhrase; subject="Payment of Telephone Bill"; detailOverride="for the payment of the PTCL telephone bill"+monthPhrase+", as per the attached bill"; }
+      else { purpose="payment of "+sub+monthPhrase; subject=(sub==="Utilities Bill") ? "Payment of Utility Bills" : ("Payment of "+sub); }
+    }
+    else if(/milk|doodh/.test(low)){ cat="Milk Shop"; subject="Payment of Milk Shop Bill"; purpose="payment of Milk Shop"+monthPhrase; }
+    else if(/newspaper|news paper|akhbar/.test(low)){ cat="Newspapers Bill"; purpose="payment of Newspapers Bill"+monthPhrase; }
+    else if(/travelling|traveling/.test(low) || (/\bto\b/.test(low) && /(aust|rawalpindi|islamabad|lahore)/.test(low) && /(expenses|fare|travel)/.test(low))){
+      cat="Travelling Expenses"; subject="Travelling Expenses";
+      var rawR=raw.replace(/travelling expenses|traveling expenses/gi," ");
+      var rtM=rawR.match(/([A-Za-z]+(?: [A-Za-z]+)?)\s+to\s+([A-Za-z]+)/i);
+      var routeTxt=rtM ? (" from "+titleCase(rtM[1].trim())+" to "+titleCase(rtM[2].trim())) : "";
+      var tailM=low.match(/(collection of [a-z ]+?|deposit of [a-z ]+?)(?=\s+\d|\s*$)/);
+      var tailTxt=tailM ? (" for the "+tailM[1].trim()) : "";
+      purpose="Travelling Expenses"+routeTxt+tailTxt;
+      detailOverride="for travelling expenses"+routeTxt+tailTxt;
+    }
+    else if(/\bfares?\b|safar|\bta\b|travel/.test(low)){ cat="Fares (Travel)"; purpose="Fares"+(name?" of "+name:""); }
+    else if(/speaker/.test(low)){ cat="Speaker Rent"; subject="Payment of Speaker Rent"; purpose="payment of Speaker Rent"+monthPhrase; detailOverride="for the payment of speaker rent"+monthPhrase; }
+    else if(/rent|kiraya|imarat/.test(low)){ cat="Building Rent"; purpose="payment of Building Rent"+monthPhrase; }
+    else if(/transport/.test(low)){ cat="Transport Charges"; purpose="Transport Charges"; }
+    else if(/petty/.test(low)){ cat="Petty Cash"; purpose="Petty Cash"; }
+    else if(/guest|mehman|visitor|refreshment|hospitality|chai pani/.test(low)){ cat="Guest Expenses"; subject="Guest Expenses"; purpose="Guest Expenses"; }
+    else if(/stationer|stationary/.test(low)){
+      if(/exam|examination|imtihan/.test(low)){ cat="Stationery — Exam"; purpose="purchase of Stationery for Examination"; }
+      else { cat="Stationery — College"; purpose="purchase of Stationery for College"; }
+    }
+    else if(/\blab\b|laborator|experiment|chemical|apparatus/.test(low)){ cat="Lab Material"; purpose="purchase of Lab Material for Experiments"; }
+    else if(/advertis|ishtehaar|marketing|publicity|\bads?\b/.test(low)){ cat="Advertisement / Ads Bill"; purpose=/\bads\b/.test(low)?"payment of Ads Bill":"payment of Advertisement Bill"; }
+    else if(/gift|donation|tohfa/.test(low)){ cat="Gifts & Donations"; purpose="Gifts and Donations"; }
+    else if(/fuel|petrol|diesel/.test(low)){
+      cat="Fuel Charges"; subject="Payment of Fuel Charges"; purpose="Fuel Charges";
+      if(/\bmd\b|managing director/.test(low)){
+        detailOverride="for the payment of fuel charges of the Managing Director"+monthPhrase+(/home town/.test(low)?" for travelling from Home Town to the College":"");
+      }
+    }
+    else if(/maintenance|maintainance|marammat|repair/.test(low)){
+      cat="Maintenance";
+      purpose=/building/.test(low)?"Building Maintenance":(/generator/.test(low)?"Generator Maintenance":(/vehicle/.test(low)?"Vehicle Maintenance":"Maintenance"));
+    }
+    else if(/kitchen|bawarchi/.test(low)){ cat="Kitchen Expenses"; purpose="Kitchen Expenses"; }
+    else if(/printing|photocopy/.test(low)){ cat="Printing & Photocopy"; purpose="Printing & Photocopy Charges"; }
+    else if(/courier|postage|\bdak\b|daewoo|cargo/.test(low)){
+      cat="Courier / Postage"; purpose="Courier / Postage Charges";
+      if(/daewoo/.test(low)){ purpose="Daewoo Cargo Charges"; detailOverride="for the payment of Daewoo Cargo courier charges"; }
+    }
+    else if(/furniture/.test(low)){ cat="Furniture Purchase"; purpose="purchase of Furniture"; }
+    else if(/computer|laptop/.test(low)){ cat="Computer / IT Equipment"; purpose="purchase of Computer / IT Equipment"; }
+    else if(/equipment/.test(low)){ cat="Office Equipment"; purpose="purchase of Office Equipment"; }
+    else if(/cleaning|safai/.test(low)){ cat="Cleaning Expenses"; purpose="Cleaning Expenses"; }
+    else if(/security|guard|chowkidar/.test(low)){ cat="Security Charges"; purpose="Security Charges"; }
+    else if(/\bevent\b|function|seminar|ceremony|banner|cake|exhibition|pharmacy day/.test(low)){
+      cat="Event / Function Expenses"; purpose="Event / Function Expenses";
+      if(/pharmacy day/.test(low)){ purpose="World Pharmacy Day Expenses"; detailOverride="for the banner, cake and other expenses of World Pharmacy Day"; }
+      else if(/exhibition/.test(low)){ detailOverride="for the expenses of the college exhibition"; }
+      else if(/banner/.test(low)){ detailOverride="for the payment of banner printing charges"; }
+    }
+    else if(/library|\bbooks?\b/.test(low)){ cat="Library Books"; purpose="purchase of Library Books"; }
+    else if(/\bbank\b/.test(low)){ cat="Bank Charges"; purpose="Bank Charges"; }
+    else if(/refund/.test(low)){ cat="Fee Refund to Student"; purpose=name?("Refund of Fee to "+name):"Fee Refund to Student"; }
+    else if(/routine|roz marra|misc|daily expenses/.test(low)){ cat="Routine Expenses"; purpose="Routine Expenses"; }
+    else if(/purchase|kharid/.test(low) && name){ cat="Purchase"; purpose="purchase of "+titleCase(name); }
+    else {
+      /* Universal fallback: ANY line becomes a sheet in the sample style —
+         the staff member's own words become the purpose. Never fails. */
+      cat="Aapki line se tayyar";
+      var cleaned=fallbackWords(raw, month, wa);
+      if(cleaned) purpose=(/payment/.test(low)?"payment of ":"")+titleCase(cleaned)+monthPhrase;
+      else purpose="Routine Expenses";
+      /* Fallback Point 1 is ALWAYS a complete professional sentence too —
+         the staff member's own words are carried into a full sentence,
+         never left as a bare "for X." fragment. */
+      if(!cleaned) fallbackDetail="for routine office expenses";
+      else if(/^bill$/i.test(cleaned)){ fallbackDetail="for the payment of the attached bill"; subject="Payment of Bill"; subjectLocked=true; }
+      else if(/\bbill$/i.test(cleaned)) fallbackDetail="for the payment of the "+titleCase(cleaned)+", as per the attached bill";
+      else if(/(expenses|charges)$/i.test(cleaned)) fallbackDetail="for the payment of "+titleCase(cleaned);
+      else fallbackDetail="for the payment of "+titleCase(cleaned)+" expenses";
+    }
+    /* Professional Point-1 clause for every category — complete formal
+       sentence material with correct articles and connectors, the person's
+       name carried in naturally, full month + year, and "as per the
+       attached bill" for bill-type categories. */
+    var detail="";
+    var mPart = month ? " for the month of "+month.full+" "+(month.year||new Date().getFullYear()) : "";
+    var nameT = name ? titleCase(name) : "";
+    switch(cat){
+      case "Exam Fee — AUST": detail="for the submission of the examination fee to AUST"+mPart; break;
+      case "Renewal Fee": detail="for the payment of the renewal fee"+(hasAust?" to AUST":"")+mPart; break;
+      case "Registration Fee": detail="for the payment of the registration fee"+(hasAust?" to AUST":"")+mPart; break;
+      case "Inspection / Affiliation Charges": detail="for the payment of inspection and affiliation charges"+(hasAust?" to AUST":(/pharmacy council/.test(low)?" to the Pharmacy Council":""))+mPart; break;
+      case "External Examiner / Invigilation Duty": detail="for the payment of external examiner and invigilation duty charges"+(nameT?" to "+nameT:""); break;
+      case "LPG Cylinder": detail="for the purchase of LPG cylinders"; break;
+      case "Loan": detail="for the grant of a loan"+(nameT?" to "+nameT:""); break;
+      case "Advance Salary": detail="for the payment of advance salary"+(nameT?" to "+nameT:"")+mPart; break;
+      case "Monthly Salary": detail="for the payment of salary"+(nameT?" to "+nameT:"")+mPart; break;
+      case "Utilities Bill": {
+        var bt=/bijli|electric/.test(low)?"electricity":(/gas/.test(low)?"gas":(/pani|water/.test(low)?"water":(/internet/.test(low)?"internet":(/telephone|phone|ptcl/.test(low)?"telephone":"utility"))));
+        detail="for the payment of the "+bt+" bill"+mPart+", as per the attached bill"; break; }
+      case "Milk Shop": detail="for the payment of the milk shop bill"+mPart; break;
+      case "Newspapers Bill": detail="for the payment of the newspapers bill"+mPart+", as per the attached bill"; break;
+      case "Fares (Travel)": detail="for the payment of travelling fares"+(nameT?" to "+nameT:""); break;
+      case "Building Rent": detail="for the payment of building rent"+mPart; break;
+      case "Transport Charges": detail="for the payment of transport charges"+mPart; break;
+      case "Petty Cash": detail="for petty cash expenses"; break;
+      case "Guest Expenses": detail="for guest refreshment and hospitality expenses"; break;
+      case "Stationery — Exam": detail="for the purchase of stationery for the examination"; break;
+      case "Stationery — College": detail="for the purchase of stationery for the college"; break;
+      case "Lab Material": detail="for the purchase of laboratory material for experiments"; break;
+      case "Advertisement / Ads Bill": detail="for the payment of the "+(/\bads\b/.test(low)?"ads":"advertisement")+" bill"+mPart+", as per the attached bill"; break;
+      case "Gifts & Donations": detail="for gifts and donations"; break;
+      case "Fuel Charges": detail="for the payment of fuel charges"+mPart; break;
+      case "Maintenance":
+        detail = purpose==="Building Maintenance" ? "for the maintenance and repair of the college building"
+          : purpose==="Generator Maintenance" ? "for the maintenance and repair of the generator"
+          : purpose==="Vehicle Maintenance" ? "for the maintenance and repair of the vehicle"
+          : "for maintenance and repair work"; break;
+      case "Kitchen Expenses": detail="for kitchen expenses"+mPart; break;
+      case "Printing & Photocopy": detail="for the payment of printing and photocopy charges"; break;
+      case "Courier / Postage": detail="for the payment of courier and postage charges"; break;
+      case "Furniture Purchase": detail="for the purchase of furniture for the college"; break;
+      case "Computer / IT Equipment": detail="for the purchase of computer and IT equipment"; break;
+      case "Office Equipment": detail="for the purchase of office equipment"; break;
+      case "Cleaning Expenses": detail="for the payment of cleaning expenses"+mPart; break;
+      case "Security Charges": detail="for the payment of security charges"+mPart; break;
+      case "Event / Function Expenses": detail="for the expenses of the college event / function"; break;
+      case "Library Books": detail="for the purchase of books for the college library"; break;
+      case "Bank Charges": detail="for the payment of bank charges"; break;
+      case "Fee Refund to Student": detail="for the refund of fee"+(nameT?" to "+nameT:" to the student"); break;
+      case "Routine Expenses": detail="for routine office expenses"; break;
+      case "Purchase": detail="for the purchase of "+titleCase(name); break;
+      default: detail=fallbackDetail||"for the above-mentioned expenses"; break;
+    }
+    if(detailOverride) detail=detailOverride;
+
+    /* Any category that did not set its own subject gets one derived from its
+       purpose — e.g. Salary → "Payment of Salary", Electricity Bill →
+       "Payment of Electricity Bill", Building Rent → "Payment of Building Rent". */
+    if(subject==="Payment of Bill" && !subjectLocked) subject=subjectFromPurpose(purpose);
+    return { subject:subject, amount:amount, purpose:purpose, detail:detail, cat:cat };
+  }
+
+  function applyAuto(){
+    var raw=val("autoLine");
+    if(!raw){ showToast("Pehle upar wali line mein ek jumla likhein — masalan “Petty cash 20000”.","warn"); $("autoLine").focus(); return; }
+    var r=parseAutoLine(raw);
+    if(r.type==="details" || r.type==="quotation"){
+      sheetItems=(r.items||[]).map(function(it){ return { name:it.name, amount:it.amount, note:it.note||"" }; });
+      quoteItem=r.quoteItem||"";
+      setSheetType(r.type,true);
+      autoDetail="";
+    } else {
+      sheetItems=[]; quoteItem="";
+      setSheetType("normal",true);
+      autoDetail=r.detail||"";
+    }
+    $("fSubject").value=r.subject;
+    if(r.amount) $("fAmount").value=r.amount;
+    $("fPurpose").value=r.purpose;
+    point1Manual=false; point2Manual=false; refreshAutoPoints(true); renderAll();
+    var res=$("autoResult"); res.style.display="";
+    res.innerHTML="✓ <b>Sheet tayyar ho gayi</b> — Category: <b>"+esc(r.cat)+"</b>"
+      +(r.amount?" • Amount: <b>Rs. "+r.amount+"/-</b>":" • <b>Amount nahi mila</b> — neechay Amount wale khane mein khud likh dein")
+      +" • Subject: <b>"+esc(r.subject)+"</b><br>Neechay form aur preview check kar lein — koi cheez badalni ho to wahi se badal kar <b>Save</b> ya <b>Print</b> kar lein.";
+    showToast("Auto Mode: sheet ban gayi ✓ — neechay check karke Save ya Print kar lein.","good");
+  }
+  function setMode(m){
+    $("tabAuto").classList.toggle("active", m==="auto");
+    $("tabManual").classList.toggle("active", m==="manual");
+    $("autoPanel").style.display = (m==="auto") ? "" : "none";
+    if(m==="manual") $("fSubject").focus();
+  }
+  $("tabAuto").addEventListener("click",function(){ setMode("auto"); });
+  $("tabManual").addEventListener("click",function(){ setMode("manual"); });
+  $("btnAutoMake").addEventListener("click",applyAuto);
+  $("autoLine").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); applyAuto(); } });
+  $("historySearch").addEventListener("input",function(){ historyFilter=this.value; renderHistory(); });
+
+  /* ---------- Sheet type + items editor (Details Table / Quotation) ---------- */
+  function renderItemsEditor(){
+    var box=$("itemsRows"); if(!box) return;
+    var html="";
+    sheetItems.forEach(function(it,i){
+      html+='<div class="grid2" style="grid-template-columns:1fr 130px 1fr 40px;gap:6px;margin-bottom:6px;align-items:end">'
+        +'<div><input type="text" class="it-name" data-i="'+i+'" placeholder="'+(sheetType==="quotation"?"Vendor ka naam":"Item ka naam")+'" value="'+esc(it.name||"")+'"></div>'
+        +'<div><input type="number" class="it-amt" data-i="'+i+'" min="0" step="1" placeholder="Amount" value="'+(it.amount||"")+'"></div>'
+        +'<div><input type="text" class="it-note" data-i="'+i+'" placeholder="Note (optional)" value="'+esc(it.note||"")+'"></div>'
+        +'<div><button class="btn btn-danger btn-sm it-del" data-i="'+i+'" type="button" title="Item hatayein">✕</button></div></div>';
+    });
+    box.innerHTML=html;
+    function bind(cls, key, isNum){
+      var els=box.querySelectorAll("."+cls);
+      for(var j=0;j<els.length;j++) els[j].addEventListener("input",function(){
+        var ix=parseInt(this.getAttribute("data-i"),10);
+        sheetItems[ix][key]=isNum ? this.value : this.value;
+        updateItemsTotalUI(); refreshAutoPoints(false); renderAll();
+      });
+    }
+    bind("it-name","name",false); bind("it-amt","amount",true); bind("it-note","note",false);
+    var dels=box.querySelectorAll(".it-del");
+    for(var k=0;k<dels.length;k++) dels[k].addEventListener("click",function(){
+      sheetItems.splice(parseInt(this.getAttribute("data-i"),10),1);
+      renderItemsEditor(); updateItemsTotalUI(); refreshAutoPoints(false); renderAll();
+    });
+    updateItemsTotalUI();
+  }
+  function updateItemsTotalUI(){
+    var box=$("itemsTotalBox"); if(!box) return;
+    if(sheetType==="quotation"){
+      var low=lowestItem();
+      box.textContent=low ? ("Sab se kam quotation: "+low.name+" — Rs. "+fmtAmt(low.amount)+"/- (yehi approve hogi)") : "TOTAL: Rs. 0/-";
+      $("itemsLabel").textContent="Vendors — naam aur quotation ki raqam likhein, sab se kam wali khud select ho jayegi";
+      $("itemsHint").textContent="Point 2 mein sab se kam quotation wale vendor ki approval khud likhi jayegi. Sheet ki raqam sab se kam quotation hogi.";
+    } else {
+      box.textContent="TOTAL: Rs. "+fmtAmt(itemsTotal())+"/-";
+      $("itemsLabel").textContent="Items — naam aur raqam likhein, TOTAL khud jud jayega";
+      $("itemsHint").textContent="Har item ke sath note bhi likh sakte hain — masalan date range “20 Oct – 17 Nov” — woh Details mein item ke sath ajayegi. Sheet ki raqam aur Amount in Words TOTAL se khud bane gi.";
+    }
+  }
+  function setSheetType(t, keepItems){
+    sheetType=t||"normal";
+    $("fSheetType").value=sheetType;
+    $("itemsBox").style.display=(sheetType==="normal")?"none":"";
+    if(sheetType!=="normal" && !keepItems && !sheetItems.length){
+      sheetItems=[{name:"",amount:"",note:""},{name:"",amount:"",note:""}];
+    }
+    if(sheetType!=="normal"){ renderItemsEditor(); }
+    updateItemsTotalUI();
+  }
+  $("fSheetType").addEventListener("change",function(){
+    setSheetType(this.value,false);
+    point1Manual=false; point2Manual=false; refreshAutoPoints(true); renderAll();
+  });
+  $("btnAddItem").addEventListener("click",function(){
+    sheetItems.push({name:"",amount:"",note:""});
+    renderItemsEditor();
+    var els=$("itemsRows").querySelectorAll(".it-name");
+    if(els.length) els[els.length-1].focus();
+  });
+
+  /* Category + example chips (each category listed once — no duplicates) */
+  (function(){
+    var CATS=["Loan","Advance Salary","Monthly Salary","Utilities Bills — Bijli / Gas / Pani / Telephone / PTCL / Internet / Flash Fiber","Milk Shop","Newspapers Bill","Building Rent","Speaker Rent","Petty Cash","Guest Expenses","Stationery — College / Exam","Lab Material for Experiments","Exam Fee — AUST","Renewal Fee","Registration Fee","Inspection / Affiliation Charges","External Examiner / Invigilation Duty","Advertisement / Ads Bill","Gifts & Donations","Fuel Charges","Maintenance","Fares — Travel","Travelling Expenses","Transport Charges","Kitchen Expenses","LPG Cylinder","Printing & Photocopy","Courier / Postage — Daewoo Cargo","Furniture Purchase","Computer / IT Equipment","Office Equipment","Cleaning Expenses","Security Charges","Event / Function Expenses","Library Books","Bank Charges","Income Tax Return","Fee Refund to Student","Routine Expenses","Details Table — kai items ek sheet","Quotation Approval — sab se kam vendor"];
+    var EX=["LOAN 10000 SHAHZAD KARAMAT","Advance salary MD Mehmood Sheikh Nov 26, 50000","Electricity bill 45000 November","Milk shop 30000 November","Building rent 150000 November","Exam stationery 20000","Petty cash 20000","Bijli ka bill 50 hazar","Guest expenses 8000","AUST exam fee 200000","Doodh walay ko 30000 denay hain","Salary 850000 November","Daily milk 16780 + LPG cylinder 8500 + speaker rent 1500 + stationery 5000","Quotation stationery Faizan 69142, National 73371, Saad 92475","Income tax return 2025/2026 150000","Flash Fiber bill 12000 November","Travelling expenses Abbottabad to Rawalpindi for collection of Lab Equipment 4500"];
+    var cc=$("catChips"), html="", i;
+    for(i=0;i<CATS.length;i++) html+='<span class="chip">'+esc(CATS[i])+'</span>';
+    cc.innerHTML=html;
+    var ec=$("exChips"); html="";
+    for(i=0;i<EX.length;i++) html+='<button class="chip" type="button" data-ex="'+esc(EX[i])+'">'+esc(EX[i])+'</button>';
+    ec.innerHTML=html;
+    var btns=ec.querySelectorAll("[data-ex]");
+    for(i=0;i<btns.length;i++) btns[i].addEventListener("click",function(){ $("autoLine").value=this.getAttribute("data-ex"); applyAuto(); });
+  })();
+
+  /* ---------- Custom category library (self-growing) ---------- */
+  /* Keywords khaali hon to category ke naam se khud bante hain — poora naam
+     bhi ek keyword hai taake "canteen saman" wali line foran pehchani jaye. */
+  function deriveKeywords(cname){
+    var low=String(cname||"").toLowerCase().trim().replace(/\s+/g," ");
+    var out=[];
+    if(low) out.push(low);
+    var words=low.split(/[^a-z0-9]+/), i;
+    for(i=0;i<words.length;i++){ if(words[i].length>1 && out.indexOf(words[i])<0) out.push(words[i]); }
+    return out;
+  }
+  function catKeywords(c){
+    if(c && c.keywords && c.keywords.length) return c.keywords;
+    return deriveKeywords(c ? c.name : "");
+  }
+  /* Staff sirf category ka NAAM deta hai — Point 1 ka professional jumla
+     system khud banata hai, usi composer/grammar se jo baqi categories ka
+     hai: sahi connector (for the payment of), article (the) bill wali
+     categories par, aur line mein mahina aye to woh bhi jumlay mein. */
+  function customDetailFor(c, month){
+    var mPart = month ? " for the month of "+month.full+" "+(month.year||new Date().getFullYear()) : "";
+    var nm=titleCase(String((c && c.name)||"").trim());
+    if(!nm) nm="Expenses";
+    var purpose, detail;
+    if(/\bbill\b/i.test(nm)){
+      purpose="payment of "+nm+mPart;
+      detail="for the payment of the "+nm+mPart+", as per the attached bill";
+    } else {
+      purpose="payment of "+nm+mPart;
+      detail="for the payment of "+nm+mPart;
+    }
+    return { purpose: purpose, detail: detail };
+  }
+  function matchCustomCat(low, name, month){
+    var cats=(typeof state!=="undefined" && state.customCats) || [];
+    for(var i=0;i<cats.length;i++){
+      var c=cats[i]; if(!c || !c.name) continue;
+      var kws=catKeywords(c); if(!kws.length) continue;
+      var hit=false;
+      for(var k=0;k<kws.length;k++){
+        var kw=String(kws[k]||"").toLowerCase().trim(); if(!kw) continue;
+        if(kw.indexOf(" ")>=0){ if(low.indexOf(kw)>=0){ hit=true; break; } }
+        else if(new RegExp("\\b"+kw.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(low)){ hit=true; break; }
+      }
+      if(hit){
+        var made=customDetailFor(c, month);
+        var subj=(c.subject && c.subject!=="Payment of Bill") ? c.subject : subjectFromPurpose(made.purpose);
+        return { subject: subj, purpose: made.purpose, detail: made.detail, name: c.name };
+      }
+    }
+    return null;
+  }
+  function renderCustomCats(){
+    var box=$("customCatList"); if(!box) return;
+    var cats=state.customCats||[];
+    var cc=$("catChips");
+    if(cc){ var old=cc.querySelectorAll(".chip-custom"); for(var i=0;i<old.length;i++) old[i].remove();
+      cats.forEach(function(c){ var s=document.createElement("span"); s.className="chip chip-custom"; s.style.borderColor="#0f766e"; s.style.background="#eef7f4"; s.textContent=c.name+" ✦ apni"; cc.appendChild(s); });
+    }
+    if(!cats.length){ box.innerHTML='<p class="auto-note">Abhi koi apni category nahi hai.</p>'; return; }
+    var html="";
+    cats.forEach(function(c,idx){
+      var made=customDetailFor(c, null);
+      var sentence=composePoint1(10000, made.detail);
+      html+='<div class="history-item" style="margin-bottom:6px"><div class="t">'+esc(c.name)+'</div>'
+        +'<div class="m">Pehchan alfaaz: '+esc(catKeywords(c).join(", "))+'</div>'
+        +'<div class="m" style="margin-top:2px">System ka banaya jumla — Point 1: <i>“'+esc(sentence)+'”</i></div>'
+        +'<div class="row"><button class="btn btn-danger btn-sm" data-delcat="'+idx+'" type="button">Delete</button></div></div>';
+    });
+    box.innerHTML=html;
+    var btns=box.querySelectorAll("[data-delcat]");
+    for(var i=0;i<btns.length;i++) btns[i].addEventListener("click",function(){
+      var ix=parseInt(this.getAttribute("data-delcat"),10);
+      state.customCats.splice(ix,1); saveEverywhere(); renderCustomCats();
+      showToast("Category delete ho gayi.","good");
+    });
+  }
+  $("btnAddCat").addEventListener("click",function(){
+    var cname=val("ccName"), keys=val("ccKeys");
+    if(!cname){ showToast("Sirf Category ka Naam likhein — jumla system khud banayega.","warn"); $("ccName").focus(); return; }
+    var kw=keys.split(",").map(function(s){ return s.trim().toLowerCase(); }).filter(function(s){ return !!s; });
+    if(!kw.length) kw=deriveKeywords(cname);
+    if(!kw.length){ showToast("Category ka naam sahi se likhein.","warn"); return; }
+    state.customCats=state.customCats||[];
+    for(var i=0;i<state.customCats.length;i++){
+      if(state.customCats[i].name.toLowerCase()===cname.toLowerCase()){ showToast("Is naam ki category pehle se hai — pehle usay delete karke dobara add karein (duplicate nahi banta).","warn"); return; }
+    }
+    var newCat={ name:cname, keywords:kw };
+    state.customCats.push(newCat);
+    saveEverywhere(); renderCustomCats();
+    $("ccName").value=""; $("ccKeys").value="";
+    var made=customDetailFor(newCat, null);
+    showToast("✓ Category “"+cname+"” save ho gayi — jumla system ne khud bana diya: “"+composePoint1(10000, made.detail)+"” Ab Auto Mode isay khud pehchanega.","good");
+  });
+
+  /* ---------- Records ---------- */
+  function currentRecord(){
+    return {
+      id: editingRecordId || ("s"+Date.now()),
+      num: state.curNum, year: state.curYear,
+      date: $("fDate").value, institute: val("fInstitute"),
+      subject: val("fSubject"), amount: val("fAmount"), purpose: val("fPurpose"),
+      point1: val("fPoint1"), point2: val("fPoint2"), point3: val("fPoint3"),
+      prepName: val("fPrepName"), prepTitle: val("fPrepTitle"), apprTitle: val("fApprTitle"), apprName: val("fApprName"),
+      showChief: $("fShowChief").checked, chiefName: val("fChiefName"), chiefTitle: val("fChiefTitle"),
+      sheetType: sheetType, items: cleanItems(), quoteItem: quoteItem,
+      sigPrep: state.sigPrep, sigAppr: state.sigAppr,
+      savedAt: new Date().toISOString()
+    };
+  }
+  function saveSheet(){
+    if(!val("fSubject")){ showToast("Pehle Subject likhein — masalan “Payment of Bill”.","warn"); $("fSubject").focus(); return; }
+    if(!val("fAmount")){ showToast("Amount (Rs.) likhein, taake points khud ban jayein.","warn"); $("fAmount").focus(); return; }
+    var rec=currentRecord();
+    /* Duplicate protection: a sheet number can be used only once, and the same
+       subject+amount+date sheet is never saved twice. */
+    var dupNo=null, dupSame=null, j;
+    for(j=0;j<state.history.length;j++){
+      var h=state.history[j]; if(h.id===rec.id) continue;
+      if(h.num===rec.num && h.year===rec.year) dupNo=h;
+      else if((h.subject||"").toLowerCase()===rec.subject.toLowerCase() && String(h.amount||"")===String(rec.amount||"") && h.date===rec.date) dupSame=h;
+    }
+    if(dupNo){
+      showToast("⚠ Ye sheet pehle se save hai — duplicate nahi banaya gaya. Minute Sheet No "+rec.num+"/"+rec.year+" history mein pehle maujood hai. Nayi sheet ke liye “＋ Nayi Sheet” dabayein.","warn");
+      return;
+    }
+    if(dupSame){
+      showToast("⚠ Ye sheet pehle se save hai — duplicate nahi banaya gaya. Isi Subject, Amount aur Date ki sheet (No "+dupSame.num+"/"+dupSame.year+") pehle save hai.","warn");
+      return;
+    }
+    var idx=-1, i;
+    for(i=0;i<state.history.length;i++) if(state.history[i].id===rec.id) idx=i;
+    if(idx>=0) state.history[idx]=rec; else state.history.push(rec);
+    if(rec.num>state.lastUsedNum || rec.year>state.lastUsedYear){ state.lastUsedNum=rec.num; state.lastUsedYear=rec.year; }
+    else if(rec.num===state.lastUsedNum+1){ state.lastUsedNum=rec.num; }
+    if(rec.num>=state.lastUsedNum){ state.lastUsedNum=rec.num; state.lastUsedYear=rec.year; }
+    editingRecordId=rec.id;
+    saveEverywhere().then(function(toFolder){
+      showToast("Sheet No "+rec.num+"/"+rec.year+" save ho gayi ✓ "+(sheetsDirHandle?"(“Minute Sheets” folder mein bhi save hai)":"(isi app mein save hai — computer folder ke liye upar Database Location select karein)"),"good");
+      renderAll();
+    });
+    renderAll();
+  }
+  function openRecord(id){
+    var r=null,i; for(i=0;i<state.history.length;i++) if(state.history[i].id===id) r=state.history[i];
+    if(!r) return;
+    editingRecordId=r.id; state.curNum=r.num; state.curYear=r.year;
+    $("fDate").value=r.date||todayISO(); $("fInstitute").value=r.institute||"";
+    $("fSubject").value=r.subject||""; $("fAmount").value=r.amount||""; $("fPurpose").value=r.purpose||"";
+    autoDetail=""; point1Manual=true; point2Manual=true;
+    $("fPoint1").value=r.point1||""; $("fPoint2").value=r.point2||""; $("fPoint3").value=r.point3||"";
+    $("fPrepName").value=r.prepName||""; $("fPrepTitle").value=r.prepTitle||""; $("fApprTitle").value=r.apprTitle||""; $("fApprName").value=r.apprName||"";
+    $("fShowChief").checked=!!r.showChief; $("chiefFields").style.display=r.showChief?"":"none";
+    $("fChiefName").value=r.chiefName||"Usman Fareed"; $("fChiefTitle").value=r.chiefTitle||"Chief Accountant";
+    sheetItems=Array.isArray(r.items)? r.items.map(function(it){ return { name:it.name||"", amount:it.amount||"", note:it.note||"" }; }) : [];
+    quoteItem=r.quoteItem||"";
+    setSheetType(r.sheetType||"normal", true);
+    state.sigPrep=r.sigPrep||""; state.sigAppr=r.sigAppr||"";
+    if(state.sigPrep) showSig("Prep",state.sigPrep); else clearSigUI("Prep");
+    if(state.sigAppr) showSig("Appr",state.sigAppr); else clearSigUI("Appr");
+    renderAll(); window.scrollTo({top:0,behavior:"smooth"});
+    showToast("Sheet No "+r.num+"/"+r.year+" khul gayi — tabdeeli karke dobara Save kar sakte hain.","good");
+  }
+  function deleteRecord(id){
+    state.history=state.history.filter(function(r){ return r.id!==id; });
+    if(editingRecordId===id) editingRecordId=null;
+    saveEverywhere(); renderAll();
+    showToast("Sheet delete ho gayi.","good");
+  }
+  function newSheet(){
+    editingRecordId=null;
+    if(state.curNum>state.lastUsedNum){ state.lastUsedNum=state.curNum; state.lastUsedYear=state.curYear; }
+    state.curNum=state.lastUsedNum+1; state.curYear=state.lastUsedYear;
+    // keep the year current if a new calendar year has begun and no sheet saved yet this year
+    var cy=new Date().getFullYear();
+    if(cy>state.curYear){ state.curYear=cy; }
+    $("fDate").value=todayISO();
+    $("fSubject").value="Payment of Bill"; $("fAmount").value=""; $("fPurpose").value=""; $("fPoint3").value="";
+    sheetItems=[]; quoteItem=""; setSheetType("normal",true);
+    autoDetail=""; point1Manual=false; point2Manual=false; refreshAutoPoints(true);
+    saveEverywhere(); renderAll(); window.scrollTo({top:0,behavior:"smooth"});
+    showToast("Nayi sheet tayyar hai — Minute Sheet No "+state.curNum+"/"+state.curYear,"good");
+  }
+
+  /* ---------- Signatures ---------- */
+  function showSig(which,dataUrl){
+    var prev=$(which==="Prep"?"sigPrepPrev":"sigApprPrev"), clr=$(which==="Prep"?"btnClearSigPrep":"btnClearSigAppr"), img=$(which==="Prep"?"pSigPrep":"pSigAppr"), box=$(which==="Prep"?"signBoxPrep":"signBoxAppr");
+    prev.src=dataUrl; prev.style.display=""; clr.style.display="";
+    img.src=dataUrl; img.style.display=""; box.classList.add("has-sig");
+  }
+  function clearSigUI(which){
+    var prev=$(which==="Prep"?"sigPrepPrev":"sigApprPrev"), clr=$(which==="Prep"?"btnClearSigPrep":"btnClearSigAppr"), img=$(which==="Prep"?"pSigPrep":"pSigAppr"), box=$(which==="Prep"?"signBoxPrep":"signBoxAppr");
+    prev.removeAttribute("src"); prev.style.display="none"; clr.style.display="none";
+    img.removeAttribute("src"); img.style.display="none"; box.classList.remove("has-sig");
+    $(which==="Prep"?"fSigPrep":"fSigAppr").value="";
+  }
+  function handleSig(which,file){
+    if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      if(which==="Prep") state.sigPrep=reader.result; else state.sigAppr=reader.result;
+      showSig(which,reader.result); persistLocal();
+    };
+    reader.readAsDataURL(file);
+  }
+  $("fSigPrep").addEventListener("change",function(){ handleSig("Prep",this.files[0]); });
+  $("fSigAppr").addEventListener("change",function(){ handleSig("Appr",this.files[0]); });
+  $("btnClearSigPrep").addEventListener("click",function(){ state.sigPrep=""; clearSigUI("Prep"); persistLocal(); });
+  $("btnClearSigAppr").addEventListener("click",function(){ state.sigAppr=""; clearSigUI("Appr"); persistLocal(); });
+
+  /* ---------- Export / Import ---------- */
+  $("btnExport").addEventListener("click",function(){
+    var blob=new Blob([JSON.stringify(dbObject(),null,2)],{type:"application/json"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="minute-sheets-database.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); },4000);
+    showToast("Database file download ho gayi — isay apne “Minute Sheets” folder mein rakh lein.","good");
+  });
+  $("importFile").addEventListener("change",function(){
+    var f=this.files[0]; if(!f) return;
+    f.text().then(function(txt){
+      try{
+        var d=JSON.parse(txt);
+        if(d && Array.isArray(d.history)){
+          state.history=d.history;
+          if(typeof d.lastUsedNum==="number") { state.lastUsedNum=d.lastUsedNum; state.lastUsedYear=d.lastUsedYear||state.lastUsedYear; }
+          if(Array.isArray(d.customCategories) && d.customCategories.length) state.customCats=d.customCategories;
+          editingRecordId=null; bumpCurrentIfNeeded();
+          saveEverywhere(); renderAll(); renderCustomCats();
+          showToast("Database import ho gaya ✓ — "+state.history.length+" sheets mil gayin.","good");
+        } else showToast("Ye sahi database file nahi lagi.","warn");
+      }catch(e){ showToast("File parhi nahi ja saki.","warn"); }
+    });
+    this.value="";
+  });
+
+  /* ---------- Events ---------- */
+  ["fInstitute","fSubject","fPoint3","fPrepName","fPrepTitle","fApprTitle","fApprName","fChiefName","fChiefTitle","fDate"].forEach(function(id){
+    $(id).addEventListener("input",renderAll); $(id).addEventListener("change",renderAll);
+  });
+  $("fShowChief").addEventListener("change",function(){
+    state.showChief=this.checked;
+    $("chiefFields").style.display=this.checked?"":"none";
+    persistLocal(); renderAll();
+  });
+  /* Subject: dedicated live binding — every keystroke in the Subject box
+     updates the A4 sheet's "Subject:" line at once, in both modes. A subject
+     typed by hand is never overwritten by point auto-fill; only running Auto
+     Mode again (or New Sheet / opening a saved sheet) replaces it. */
+  $("fSubject").addEventListener("input",function(){
+    $("pSubject").textContent=this.value.trim()||"—";
+  });
+  $("fSubject").addEventListener("change",function(){
+    $("pSubject").textContent=this.value.trim()||"—";
+  });
+  $("fDate").addEventListener("change",renderAll);
+  $("fAmount").addEventListener("input",function(){ refreshAutoPoints(false); renderAll(); });
+  $("fPurpose").addEventListener("input",function(){ autoDetail=""; refreshAutoPoints(false); renderAll(); });
+  $("fPoint1").addEventListener("input",function(){ point1Manual=true; renderAll(); });
+  $("fPoint2").addEventListener("input",function(){ point2Manual=true; renderAll(); });
+  $("btnAutoPoints").addEventListener("click",function(){ point1Manual=false; point2Manual=false; refreshAutoPoints(true); renderAll(); showToast("Points Amount/Purpose se dobara likh diye gaye.","good"); });
+  $("btnEditNo").addEventListener("click",function(){
+    var b=$("editNoBox"); var open=b.style.display!=="none";
+    b.style.display=open?"none":""; if(!open){ $("fNoNum").value=state.curNum; $("fNoYear").value=state.curYear; }
+  });
+  $("fNoNum").addEventListener("change",function(){ var v=parseInt(this.value,10); if(v>0){ state.curNum=v; renderAll(); } });
+  $("fNoYear").addEventListener("change",function(){ var v=parseInt(this.value,10); if(v>1999){ state.curYear=v; renderAll(); } });
+  // keep settings in state for DB file
+  ["fInstitute","fPrepName","fPrepTitle","fApprTitle","fApprName","fChiefName","fChiefTitle"].forEach(function(id){
+    $(id).addEventListener("change",function(){
+      state.institute=val("fInstitute"); state.prepName=val("fPrepName"); state.prepTitle=val("fPrepTitle"); state.apprTitle=val("fApprTitle");
+      state.apprName=val("fApprName"); state.chiefName=val("fChiefName"); state.chiefTitle=val("fChiefTitle");
+      persistLocal();
+    });
+  });
+  $("btnSave").addEventListener("click",saveSheet);
+  $("btnNew").addEventListener("click",newSheet);
+  $("btnNewTop").addEventListener("click",newSheet);
+  function doPrint(){ renderAll(); setTimeout(function(){ window.print(); },60); }
+  $("btnPrint").addEventListener("click",doPrint);
+  $("btnPrintTop").addEventListener("click",doPrint);
+
+  /* ---------- Init ---------- */
+  loadLocal();
+  applySettingsToForm();
+  $("fDate").value=todayISO();
+  bumpCurrentIfNeeded();
+  // Prefill with the sample's next-sheet example so staff sees how it works
+  if(!state.history.length && !val("fAmount")){
+    $("fAmount").value="50000"; $("fPurpose").value="Advance salary MD Mehmood sheikh Nov 26";
+  }
+  refreshAutoPoints(true);
+  renderAll();
+  renderCustomCats();
+  setDbBarFallback();
+  if(!window.showDirectoryPicker){
+    $("dbHelp").innerHTML+=" <b>Note:</b> Folder select karne wali window sirf computer ke <b>Chrome/Edge</b> mein khulti hai — is preview ke andar button dabane par neechay wajah aur hal likh kar nazar aayega.";
+  }
+  tryReconnect();
+})();
+</script>
+</body>
+</html>
