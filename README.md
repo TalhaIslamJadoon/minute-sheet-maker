@@ -2,7 +2,7 @@
 
 A Windows desktop software for making **Minute Sheets** (payment approval sheets) for a college office — in the exact format used by PIPS, Abbottabad.
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue) ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey) ![Built with](https://img.shields.io/badge/built%20with-Electron-47848F)
+![Version](https://img.shields.io/badge/version-1.1.0-blue) ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey) ![Built with](https://img.shields.io/badge/built%20with-Electron-47848F)
 
 ## Features
 
@@ -14,6 +14,7 @@ A Windows desktop software for making **Minute Sheets** (payment approval sheets
 - **Anything not in the list** still becomes a proper sheet from your own words — and you can teach the system a **new category** in one step (just the name; the system writes the sentence itself).
 - **Auto Minute Sheet Number** (increments on its own and is remembered) and **auto date**.
 - **No duplicates** — a sheet number can never be saved twice.
+- **PDF + Word copies automatically** — every saved sheet is also written into the same "Minute Sheets" folder as `Minute Sheet <No>-<Year>.pdf` and `Minute Sheet <No>-<Year>.doc`.
 - **Local database on your own computer** — at first setup you select the disk/folder; data is stored in a **"Minute Sheets"** folder there. Nothing is uploaded anywhere.
 - **Editable signatories** — Accountant, Chief Accountant (optional third block) and Managing Director names/titles can be changed any time and are remembered.
 - **Print / PDF** — clean A4 sheet, exactly in the office format, with the left-side line.
@@ -21,7 +22,7 @@ A Windows desktop software for making **Minute Sheets** (payment approval sheets
 
 ## Install (Windows)
 
-1. Download `Minute-Sheet-Maker-Setup-1.0.0.exe` (the installer).
+1. Download `Minute-Sheet-Maker-Setup-1.1.0.exe` (the installer).
 2. Run it and choose the install location/disk you prefer.
 3. Open **Minute Sheet Maker** from the Desktop shortcut or Start Menu.
 4. On first use, select your **Database Location** (the disk/folder where the "Minute Sheets" data folder should live).

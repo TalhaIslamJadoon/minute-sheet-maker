@@ -516,6 +516,8 @@
   var sheetItems=[];        // [{name, amount, note}] — details items or quotation vendors
   var quoteItem="";         // quotation sheets: what is being purchased, e.g. "stationery items"
   var dirHandle=null, sheetsDirHandle=null, dbFolderName="";
+  var EA=(window.electronAPI && window.electronAPI.isDesktop)?window.electronAPI:null;
+  var nativeSheets=false, nativeRoot="";
 
   function persistLocal(){
     try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ /* storage full/blocked: FS folder still works */ }
@@ -545,6 +547,13 @@
     return dir.getFileHandle(name,{create:true}).then(function(fh){ return fh.createWritable(); }).then(function(w){ return w.write(text).then(function(){ return w.close(); }); });
   }
   function syncToFolder(){
+    if(EA && nativeSheets){
+      var njobs=[ EA.write("database.json", JSON.stringify(dbObject(),null,2)) ];
+      state.history.forEach(function(rec){
+        njobs.push(EA.write("Sheet-"+rec.num+"-"+rec.year+".json", JSON.stringify(rec,null,2)));
+      });
+      return Promise.all(njobs).then(function(){ return true; }).catch(function(){ return false; });
+    }
     if(!sheetsDirHandle) return Promise.resolve(false);
     var jobs=[ writeFile(sheetsDirHandle,"database.json", JSON.stringify(dbObject(),null,2)) ];
     state.history.forEach(function(rec){
@@ -559,7 +568,7 @@
   function setDbBarConnected(name){
     $("dbBar").classList.add("ok");
     dbFolderName=name;
-    $("dbLocText").innerHTML="Database Location: <b>"+esc(name)+" / Minute Sheets</b> — har sheet aapke apne computer par is folder mein save ho rahi hai. ✓";
+    $("dbLocText").innerHTML="Database Location: <b>"+esc(name)+" / Minute Sheets</b> — har sheet aapke apne computer par is folder mein save ho rahi hai, sath us ki PDF aur Word file bhi wahi banti hai. ✓";
     $("dbHelp").textContent="Folder change karna ho to dobara “Database Location chunein” dabayein.";
     $("btnPickFolder").textContent="📁 Location badlein";
   }
@@ -588,6 +597,48 @@
     }
     return "<b>Folder wali window nahi khul saki.</b> Ye sahulat sirf <b>Chrome ya Edge (Windows)</b> mein chalti hai — agar aap kisi aur browser ya mobile par hain to wahan folder select nahi hoga. Computer par Chrome/Edge mein ye page khol kar dobara try karein. Tab tak data isi app mein save ho raha hai, aur <b>Export Database</b> se backup file download kar sakte hain.";
   }
+  function mergeDbText(txt){
+    try{
+      var d=JSON.parse(txt);
+      if(d){
+        if(typeof d.lastUsedNum==="number" && d.lastUsedNum>=state.lastUsedNum){ state.lastUsedNum=d.lastUsedNum; state.lastUsedYear=d.lastUsedYear||state.lastUsedYear; }
+        if(Array.isArray(d.history) && d.history.length>=state.history.length){ state.history=d.history; }
+        if(d.settings){ state.institute=d.settings.institute||state.institute; state.prepName=d.settings.prepName||state.prepName; state.prepTitle=d.settings.prepTitle||state.prepTitle; state.apprTitle=d.settings.apprTitle||state.apprTitle; if(d.settings.apprName!==undefined) state.apprName=d.settings.apprName; if(d.settings.showChief!==undefined) state.showChief=!!d.settings.showChief; state.chiefName=d.settings.chiefName||state.chiefName; state.chiefTitle=d.settings.chiefTitle||state.chiefTitle; }
+        if(Array.isArray(d.customCategories) && d.customCategories.length){ state.customCats=d.customCategories; }
+        applySettingsToForm(); bumpCurrentIfNeeded(); renderAll(); renderCustomCats();
+      }
+    }catch(e){}
+  }
+  function connectNative(rootPath){
+    nativeSheets=true; nativeRoot=rootPath||"";
+    setDbBarConnected(nativeRoot);
+    dbSay("✓ <b>Database Location set ho gaya:</b> "+esc(nativeRoot)+" / Minute Sheets — ab har sheet is folder mein save hogi, sath us ki <b>PDF</b> aur <b>Word</b> file bhi wahi banegi.","good");
+    return EA.read("database.json").then(function(txt){
+      if(txt) mergeDbText(txt);
+      return saveEverywhere();
+    }).catch(function(){ return saveEverywhere(); });
+  }
+  /* ---------- Sheet files: PDF + Word copies saved next to the database ---------- */
+  function allCssText(){
+    var css=""; var styles=document.querySelectorAll("style");
+    for(var i=0;i<styles.length;i++) css+=styles[i].textContent+"\n";
+    return css;
+  }
+  function sheetStandaloneHTML(){
+    return "<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body{margin:0;padding:0}"+allCssText()+"</style></head><body>"+$("sheet").outerHTML+"</body></html>";
+  }
+  function sheetWordHTML(){
+    return "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>"+allCssText()+"</style></head><body>"+$("sheet").outerHTML+"</body></html>";
+  }
+  function saveSheetFiles(rec){
+    if(!(EA && nativeSheets)) return Promise.resolve(false);
+    renderAll();
+    var base="Minute Sheet "+rec.num+"-"+rec.year;
+    return Promise.all([
+      EA.savePdf(base+".pdf", sheetStandaloneHTML()),
+      EA.saveDoc(base+".doc", sheetWordHTML())
+    ]).then(function(r){ return !!(r && r[0] && r[1]); }).catch(function(){ return false; });
+  }
   function connectFolder(handle, saveHandle){
     dbSay("Folder mil gaya — andar <b>“Minute Sheets”</b> folder bana kar database tayyar kiya ja raha hai…","info");
     return handle.getDirectoryHandle("Minute Sheets",{create:true}).then(function(sub){
@@ -597,16 +648,7 @@
       if(saveHandle){ idbSet("dirHandle",handle).catch(function(){}); }
       // Try reading an existing database.json from the folder to restore counter/history
       return sub.getFileHandle("database.json").then(function(fh){ return fh.getFile(); }).then(function(f){ return f.text(); }).then(function(txt){
-        try{
-          var d=JSON.parse(txt);
-          if(d){
-            if(typeof d.lastUsedNum==="number" && d.lastUsedNum>=state.lastUsedNum){ state.lastUsedNum=d.lastUsedNum; state.lastUsedYear=d.lastUsedYear||state.lastUsedYear; }
-            if(Array.isArray(d.history) && d.history.length>=state.history.length){ state.history=d.history; }
-            if(d.settings){ state.institute=d.settings.institute||state.institute; state.prepName=d.settings.prepName||state.prepName; state.prepTitle=d.settings.prepTitle||state.prepTitle; state.apprTitle=d.settings.apprTitle||state.apprTitle; if(d.settings.apprName!==undefined) state.apprName=d.settings.apprName; if(d.settings.showChief!==undefined) state.showChief=!!d.settings.showChief; state.chiefName=d.settings.chiefName||state.chiefName; state.chiefTitle=d.settings.chiefTitle||state.chiefTitle; }
-            if(Array.isArray(d.customCategories) && d.customCategories.length){ state.customCats=d.customCategories; }
-            applySettingsToForm(); bumpCurrentIfNeeded(); renderAll(); renderCustomCats();
-          }
-        }catch(e){}
+        mergeDbText(txt);
         return saveEverywhere();
       }).catch(function(){ return saveEverywhere(); });
     });
@@ -630,6 +672,7 @@
 
   $("btnPickFolder").addEventListener("click", function(){
     dbSay("Folder select karne ki window kholi ja rahi hai…","info");
+    if(EA){ pickNewFolder(); return; }
     if(pendingReconnectHandle){
       var h=pendingReconnectHandle; pendingReconnectHandle=null;
       (h.requestPermission ? h.requestPermission({mode:"readwrite"}) : Promise.resolve("granted")).then(function(p){
@@ -641,6 +684,16 @@
     pickNewFolder();
   });
   function pickNewFolder(){
+    if(EA){
+      dbSay("Windows ki folder wali window kholi ja rahi hai — apni disk (masalan <b>D:</b>) par folder select karein…","info");
+      EA.pickFolder().then(function(res){
+        if(!res){ dbSay("Folder select <b>cancel</b> ho gaya — koi folder nahi chuna gaya. Jab tayyar hon, button dobara dabayein aur apni disk ka folder select karein.","info"); return; }
+        return connectNative(res.root).then(function(){ showToast("Database tayyar hai — ab har sheet “Minute Sheets” folder mein PDF + Word ke sath save hogi ✓","good"); });
+      }).catch(function(e){
+        dbSay("<b>Folder select nahi ho saka</b>"+(e && e.message ? " — wajah: "+esc(e.message) : "")+". Dobara try karein.","err");
+      });
+      return;
+    }
     if(!window.showDirectoryPicker){
       dbSay(pickerBlockedHelp(),"err");
       showToast("Folder wali window is jagah nahi khul sakti — upar Database Location wale hisay mein hal likha hai.","warn");
@@ -1446,8 +1499,10 @@
     if(rec.num>=state.lastUsedNum){ state.lastUsedNum=rec.num; state.lastUsedYear=rec.year; }
     editingRecordId=rec.id;
     saveEverywhere().then(function(toFolder){
-      showToast("Sheet No "+rec.num+"/"+rec.year+" save ho gayi ✓ "+(sheetsDirHandle?"(“Minute Sheets” folder mein bhi save hai)":"(isi app mein save hai — computer folder ke liye upar Database Location select karein)"),"good");
-      renderAll();
+      return saveSheetFiles(rec).then(function(filesOk){
+        showToast("Sheet No "+rec.num+"/"+rec.year+" save ho gayi ✓ "+((sheetsDirHandle||nativeSheets)?("“Minute Sheets” folder mein save hai"+(filesOk?" — PDF aur Word file bhi ban gayi ✓":"")):"(isi app mein save hai — computer folder ke liye upar Database Location select karein)"),"good");
+        renderAll();
+      });
     });
     renderAll();
   }
@@ -1603,10 +1658,16 @@
   renderAll();
   renderCustomCats();
   setDbBarFallback();
-  if(!window.showDirectoryPicker){
+  if(!EA && !window.showDirectoryPicker){
     $("dbHelp").innerHTML+=" <b>Note:</b> Folder select karne wali window sirf computer ke <b>Chrome/Edge</b> mein khulti hai — is preview ke andar button dabane par neechay wajah aur hal likh kar nazar aayega.";
   }
-  tryReconnect();
+  if(EA){
+    EA.status().then(function(st){
+      if(st && st.root){ connectNative(st.root); }
+    }).catch(function(){});
+  } else {
+    tryReconnect();
+  }
 })();
 </script>
 </body>

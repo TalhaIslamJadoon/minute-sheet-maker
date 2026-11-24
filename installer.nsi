@@ -2,7 +2,7 @@ Unicode true
 !include "MUI2.nsh"
 
 Name "Minute Sheet Maker"
-OutFile "Minute-Sheet-Maker-Setup-1.0.0.exe"
+OutFile "Minute-Sheet-Maker-Setup-1.1.0.exe"
 InstallDir "$LOCALAPPDATA\Programs\Minute Sheet Maker"
 InstallDirRegKey HKCU "Software\Minute Sheet Maker" "InstallDir"
 RequestExecutionLevel user
@@ -36,7 +36,7 @@ Section "Install"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Minute Sheet Maker" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MinuteSheetMaker" "DisplayName" "Minute Sheet Maker"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MinuteSheetMaker" "DisplayVersion" "1.0.0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MinuteSheetMaker" "DisplayVersion" "1.1.0"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MinuteSheetMaker" "Publisher" "PIPS Abbottabad"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MinuteSheetMaker" "DisplayIcon" "$INSTDIR\Minute Sheet Maker.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MinuteSheetMaker" "UninstallString" '"$INSTDIR\Uninstall.exe"'
