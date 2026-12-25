@@ -1,0 +1,5 @@
+owner: TalhaIslamJadoon
+repo: minute-sheet-maker
+provider: github
+releaseType: release
+updaterCacheDirName: minute-sheet-maker-updater
