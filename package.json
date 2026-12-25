@@ -8,6 +8,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "updater.js",
       "app/**",
       "build/icon.png",
       "package.json"
@@ -17,24 +18,33 @@
       "artifactName": "Minute-Sheet-Maker-Setup-${version}.exe",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false,
       "oneClick": false,
       "perMachine": false,
       "shortcutName": "Minute Sheet Maker"
     },
-    "portable": {
-      "artifactName": "Minute-Sheet-Maker-Portable-${version}.exe"
-    },
     "productName": "Minute Sheet Maker",
+    "publish": [
+      {
+        "owner": "TalhaIslamJadoon",
+        "provider": "github",
+        "releaseType": "release",
+        "repo": "minute-sheet-maker"
+      }
+    ],
     "win": {
       "icon": "build/icon.png",
       "signAndEditExecutable": false,
       "target": [
-        "nsis",
-        "portable"
+        "nsis"
       ]
     }
   },
-  "description": "Minute Sheet Maker \u2014 PIPS Abbottabad. Manual + Auto minute sheets with local database, auto number/date, print/PDF.",
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "description": "Minute Sheet Maker — PIPS Abbottabad. Manual + Auto minute sheets with local database, auto number/date, print/PDF and auto-update.",
   "devDependencies": {
     "electron": "^33.2.0",
     "electron-builder": "^24.13.3"
@@ -45,7 +55,9 @@
   "private": true,
   "scripts": {
     "dist": "electron-builder --win",
-    "start": "electron ."
+    "start": "electron .",
+    "test": "node tests/run-tests.js",
+    "test:electron": "electron tests/electron-smoke.js --no-sandbox"
   },
-  "version": "1.1.0"
+  "version": "1.3.1"
 }
