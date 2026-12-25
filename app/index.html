@@ -55,6 +55,16 @@
   .db-status.good{background:#e9f7f1;border:1px solid #a9d8c5;color:#0b4f45}
   .db-status.err{background:#fff1f0;border:1px solid #e3b3ae;color:#7a271a}
   .db-status b{color:inherit}
+  /* Auto-update */
+  .update-status{margin-top:8px;font-size:13px;color:#3c4657}
+  .update-banner{display:none;margin-top:12px;background:#e8eefb;border:1px solid #9db6e4;border-radius:12px;padding:12px 14px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .update-banner.show{display:flex}
+  .update-banner strong{color:var(--navy)}
+  .update-banner .msg{font-size:13.5px;color:#26304a;margin-top:2px}
+  .update-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .update-progress{height:8px;background:#cbd8f2;border-radius:999px;overflow:hidden;margin-top:8px;min-width:240px}
+  .update-progress > div{height:100%;width:0;background:var(--accent);transition:width .25s ease}
+  .btn[disabled]{opacity:.55;cursor:not-allowed}
   /* Layout */
   .layout{display:grid;grid-template-columns:430px 1fr;gap:16px;margin-top:14px;align-items:start}
   @media(max-width:980px){.layout{grid-template-columns:1fr}}
@@ -142,14 +152,19 @@
   .sheet table.details tr.total td{font-weight:700}
   .sheet table.details tr.lowest td{font-weight:700}
   .sheet .wordsline{margin:2px 0 6px;font-style:italic}
-  .sheet .spacer{flex:0 0 26mm}
+  .sheet .deduction{margin:0 0 10px 46px}
+  .sheet .detailpoints{margin:6px 0 6px 46px}
+  .sheet .detailpoints .dp-title{font-weight:700;text-decoration:underline;margin-bottom:4px}
+  .sheet .detailpoints ul{margin:0;padding-left:20px}
+  .sheet .detailpoints li{margin-bottom:3px}
+  .sheet .spacer{flex:1 1 8mm;min-height:6mm}
   .sheet .signrow{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
   .sheet .dated{white-space:nowrap;padding-bottom:2px}
   .sheet .signbox{text-align:center;min-width:62mm}
   .sheet .signbox img{max-height:20mm;max-width:58mm;object-fit:contain;display:block;margin:0 auto 1mm}
-  .sheet .sigline{border-top:1.2px solid #000;margin-top:14mm;padding-top:4px;font-size:11.5pt}
+  .sheet .sigline{border-top:1.2px solid #000;margin-top:10mm;padding-top:4px;font-size:11.5pt}
   .sheet .signbox.has-sig .sigline{margin-top:1mm}
-  .sheet .approve-row{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-top:30mm}
+  .sheet .approve-row{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-top:16mm}
   .sheet .approve-row .mid{font-weight:700;white-space:nowrap;padding-bottom:2px}
   .sheet .approve-row .signbox .sigline{font-weight:700}
   .foot-note{font-size:12.5px;color:var(--muted);margin-top:10px;text-align:center}
@@ -160,7 +175,24 @@
     body{background:#fff !important}
     body *{visibility:hidden !important}
     #sheet, #sheet *{visibility:visible !important}
-    #sheet{position:absolute !important;left:0;top:0;width:210mm;min-height:297mm;box-shadow:none;margin:0}
+    /* Single page as much as possible: compact spacing, signatures
+       stay with the body, no big empty gap, no orphan break. */
+    #sheet{position:absolute !important;left:0;top:0;width:210mm;min-height:0;height:auto;box-shadow:none;margin:0;
+      padding:12mm 14mm 10mm 10mm;font-size:11.5pt;line-height:1.42}
+    #sheet .sheet-body{padding-top:8px}
+    #sheet .subject{margin:0 0 7px}
+    #sheet ol.points li{margin-bottom:7px}
+    #sheet .deduction{margin:0 0 7px 46px}
+    #sheet .detailpoints{margin:4px 0 4px 46px}
+    #sheet .detailpoints li{margin-bottom:2px}
+    #sheet table.details{margin:2px 0 8px;font-size:11.5pt}
+    #sheet table.details th,#sheet table.details td{padding:4px 7px}
+    #sheet .wordsline{margin:2px 0 4px}
+    #sheet .spacer{flex:0 0 6mm;min-height:4mm}
+    #sheet .signrow,#sheet .approve-row{break-inside:avoid;page-break-inside:avoid}
+    #sheet .approve-row{margin-top:12mm}
+    #sheet .sigline{margin-top:8mm}
+    #sheet .signbox.has-sig .sigline{margin-top:1mm}
     .no-print{display:none !important}
   }
 </style>
@@ -173,6 +205,7 @@
     <div>
       <h1>Minute Sheet Maker</h1>
       <p>Do tareeqe: ✍️ Manual — form khud bharein. 🤖 Auto — sirf ek line likhein, baqi saari sheet khud ban jayegi.</p>
+      <p style="font-size:12px;color:#93a5c9">Developed by Future AI Technologies · <span id="appVersion">Version 1.3.1</span></p>
     </div>
     <div class="top-actions">
       <button class="btn btn-teal" id="btnNewTop" type="button">＋ Nayi Sheet (New)</button>
@@ -187,13 +220,29 @@
       <div class="loc" id="dbLocText">Abhi koi computer folder select nahi hua. Data filhal isi app mein save ho raha hai.</div>
       <div class="loc" id="dbHelp" style="margin-top:2px">Apne computer ki disk (masalan <b>D:</b>) par folder select karein — app wahan <b>“Minute Sheets”</b> folder bana kar har sheet wahan save karegi, taake data kabhi zaya na ho.</div>
       <div class="db-status" id="dbStatus" role="status"></div>
+      <div class="update-status" id="updateStatus" role="status">🔄 Auto-update: naya version khud check hoga.</div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px">
       <button class="btn btn-primary btn-sm" id="btnPickFolder" type="button">📁 Database Location chunein</button>
+      <button class="btn btn-outline btn-sm" id="btnCheckUpdate" type="button">🔄 Update check karo</button>
       <button class="btn btn-outline btn-sm" id="btnExport" type="button">⬇ Export Database</button>
       <label class="btn btn-outline btn-sm" style="cursor:pointer;margin:0">⬆ Import
         <input type="file" id="importFile" accept=".json,application/json" style="display:none">
       </label>
+    </div>
+  </div>
+
+  <!-- Auto-update prompt (only when a newer version is found) -->
+  <div class="update-banner no-print" id="updateBanner" role="status">
+    <div style="flex:1 1 320px">
+      <strong id="updateBannerTitle">🔄 Naya version available hai</strong>
+      <div class="msg" id="updateBannerMsg">Update download karne ke liye button dabayein. Aapki sheets aur database bilkul mehfooz rahenge.</div>
+      <div class="update-progress" id="updateProgress" style="display:none"><div id="updateProgressBar"></div></div>
+    </div>
+    <div class="update-actions">
+      <button class="btn btn-teal btn-sm" id="btnDownloadUpdate" type="button">⬇ Update download karo</button>
+      <button class="btn btn-primary btn-sm" id="btnInstallUpdate" type="button" style="display:none">↻ Install karo aur restart</button>
+      <button class="btn btn-outline btn-sm" id="btnLaterUpdate" type="button">Baad mein</button>
     </div>
   </div>
 
@@ -289,6 +338,93 @@
         <div class="field">
           <label>Purpose — Kis kaam ke liye? <span class="hint">(Point 1 khud ban jayega)</span></label>
           <input type="text" id="fPurpose" placeholder="Masalan: Advance salary MD Mehmood sheikh Nov 26">
+        </div>
+
+        <div class="field">
+          <label>Sheet Purpose — Maqsad ki Qisam <span class="hint">(subject, points aur details isi se khud bante hain)</span></label>
+          <select id="fPurposeType">
+            <option value="bills">Bills / Kharcha (Payment)</option>
+            <option value="loan">Personal Loan Against Salary</option>
+            <option value="advance">Advance</option>
+            <option value="increment">Annual Increment / Salary Increment</option>
+            <option value="revision">Salary Revision</option>
+            <option value="promotion">Promotion / Designation Change</option>
+            <option value="quotation">Quotation Approval</option>
+            <option value="other">Other — subject khud likhein</option>
+          </select>
+        </div>
+        <div id="applicantBox" style="display:none">
+          <div class="grid2">
+            <div class="field">
+              <label>Title</label>
+              <select id="fAppTitle">
+                <option value="">—</option>
+                <option value="Mr.">Mr.</option>
+                <option value="Ms.">Ms.</option>
+                <option value="Mrs.">Mrs.</option>
+                <option value="Dr.">Dr.</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Naam (Name) * <span class="hint">— jis ke liye sheet hai</span></label>
+              <input type="text" id="fAppName" placeholder="Masalan: Talha Islam">
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label>Designation / Ohda</label>
+              <input type="text" id="fAppDesig" placeholder="Masalan: Director Finance">
+            </div>
+            <div class="field" id="loanMonthsField">
+              <label>Katoti ki Muddat (Months) <span class="hint">— loan default 10; advance khaali = bills adjustment</span></label>
+              <input type="number" id="fLoanMonths" min="1" max="60" step="1" placeholder="10">
+            </div>
+          </div>
+        </div>
+        <div id="incrementBox" style="display:none">
+          <div class="grid2">
+            <div class="field" id="curSalaryField">
+              <label>Mojooda Salary (Current Salary, Rs.)</label>
+              <input type="number" id="fCurSalary" min="0" step="1" placeholder="Masalan: 60000">
+            </div>
+            <div class="field" id="incAmountField">
+              <label>Increment ki Raqam (Rs. per month) *</label>
+              <input type="number" id="fIncAmount" min="0" step="1" placeholder="Masalan: 5000">
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="field" id="newSalaryField">
+              <label>Nayi Salary (New Salary, Rs.) <span class="hint">— khud calculate hogi</span></label>
+              <input type="number" id="fNewSalary" min="0" step="1" placeholder="Masalan: 65000">
+            </div>
+            <div class="field">
+              <label>Effective Month / Date <span class="hint">— kis mahine se lagu hoga</span></label>
+              <input type="text" id="fEffMonth" placeholder="Masalan: January 2027">
+            </div>
+          </div>
+          <div class="field" id="newDesigField" style="display:none">
+            <label>Naya Ohda (New Designation) *</label>
+            <input type="text" id="fNewDesig" placeholder="Masalan: Assistant Professor">
+          </div>
+          <div class="field" id="annualRow">
+            <label class="checkline"><input type="checkbox" id="fIncAnnual" checked> <span><b>Annual increment</b> hai (salana izafa)</span></label>
+          </div>
+          <div id="serviceRow">
+            <div class="grid2">
+              <div class="field">
+                <label>Service (Saal) <span class="hint">— kitne saal se idaray mein hain</span></label>
+                <input type="number" id="fServiceYears" min="0" step="0.5" placeholder="Masalan: 4">
+              </div>
+              <div class="field">
+                <label>Aakhri Increment (Saal Pehle)</label>
+                <input type="number" id="fLastIncrement" min="0" step="0.5" placeholder="Masalan: 2.5">
+              </div>
+            </div>
+            <div class="field">
+              <label>Application ki Date <span class="hint">— agar application attached hai</span></label>
+              <input type="text" id="fAppDate" placeholder="Masalan: 23 December 2026">
+            </div>
+          </div>
         </div>
 
         <div class="field">
@@ -417,11 +553,13 @@
           <ol class="points">
             <li id="pPoint1">—</li>
           </ol>
+          <p class="deduction" id="pDeduction" style="display:none"></p>
           <div id="pTableWrap" style="display:none"><table class="details" id="pTable"></table></div>
           <ol class="points" start="2">
             <li id="pPoint2">—</li>
             <li id="pPoint3" style="display:none"></li>
           </ol>
+          <div class="detailpoints" id="pDetailPoints" style="display:none"></div>
           <p class="wordsline" id="pWords" style="display:none"></p>
 
           <div class="spacer"></div>
@@ -515,6 +653,12 @@
   var sheetType="normal";   // "normal" | "details" (multi-item table) | "quotation"
   var sheetItems=[];        // [{name, amount, note}] — details items or quotation vendors
   var quoteItem="";         // quotation sheets: what is being purchased, e.g. "stationery items"
+  var sheetPurpose="bills"; // "bills" | "loan" | "advance" | "increment" | "revision" | "promotion" | "quotation" | "other"
+  var subjectBase="";       // subject without amount/month — full subject recomposes from this
+  var subjectMonth="";      // " for the Month of November 2026" or ""
+  var subjectAuto=false;    // true while the subject is system-composed (hand-typed subject is respected)
+  var loadedDetailPoints=null; // detail points of an opened saved sheet (old sheets print as saved)
+  var loadedDeduction=null;
   var dirHandle=null, sheetsDirHandle=null, dbFolderName="";
   var EA=(window.electronAPI && window.electronAPI.isDesktop)?window.electronAPI:null;
   var nativeSheets=false, nativeRoot="";
@@ -749,6 +893,382 @@
     if(!/[.!?]$/.test(t)) t+=".";
     return t;
   }
+  /* ---------- Purpose composition (portal standard, Talha 22 Dec 2026) ----------
+     Full subject, grant sentence, salary-deduction line and complete
+     detail points, composed from purpose + applicant + amount — the
+     same formats as the EduManager portal. Output is always pure
+     professional English. */
+  /* Reserved subject/office words must NEVER become an applicant name
+     (Talha, 22 Dec 2026: sheet rendered "Mr. Agaist" — the typed subject
+     phrase "Personal Loan Agaist Salary" fed the typo'd keyword into the
+     name field). Exact + near-miss spellings are both blocked. */
+  var RESERVED_NAME_WORDS=["against","agaist","againt","aginst","personal","persnal","salary","salery","loan","lone","grant","grent","advance","advence","application","aplication","payment","payement","bill","bills","subject","quotation","details","amount","required","sum","approval","approved","month","months","mahine","installment","installments","qist","refund","fee","student","students","affairs","incharge","coordinator","administrator","manager","supervisor","warden","operator","increment","izafa","increase","annual","promotion","revision","current","present","existing","mojooda","revised","effective","director","finance","principal","managing","chief","accountant","lecturer","professor","teacher","clerk","peon","driver","guard","librarian","hod","department","head","officer","accounts","assistant","associate","vice","demonstrator","md","mr","ms","mrs","dr","qarz","tankhwah","tankha"];
+  function editDistance(a,b){
+    var m=a.length,n=b.length,i,j;
+    if(Math.abs(m-n)>2) return 99;
+    var d=[]; for(i=0;i<=m;i++){ d[i]=[i]; }
+    for(j=0;j<=n;j++) d[0][j]=j;
+    for(i=1;i<=m;i++) for(j=1;j<=n;j++){
+      d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    }
+    return d[m][n];
+  }
+  function isReservedNameWord(w){
+    w=String(w||"").toLowerCase().trim();
+    if(!w) return true;
+    if(RESERVED_NAME_WORDS.indexOf(w)>=0) return true;
+    if(typeof MONTH_MAP!=="undefined" && MONTH_MAP[w]!==undefined) return true;
+    /* near-miss spellings of long reserved words: agaist/againt/salery… */
+    for(var i=0;i<RESERVED_NAME_WORDS.length;i++){
+      var r=RESERVED_NAME_WORDS[i];
+      var d=editDistance(w,r);
+      if(r.length>=6 && (d<=1 || (w.length>=8 && d<=2))) return true;
+    }
+    return false;
+  }
+  /* A stored/manual applicant name that is only reserved words is not a
+     person — treat it as blank so validation asks for the real name. */
+  function cleanApplicantName(name){
+    var words=String(name||"").trim().split(/\s+/).filter(Boolean);
+    if(!words.length) return "";
+    var real=words.filter(function(w){ return !isReservedNameWord(w); });
+    return real.length===words.length ? words.join(" ") : "";
+  }
+  function personText(title,name,desig){
+    name=String(name||"").trim(); if(!name) return "";
+    title=String(title||"").trim(); desig=String(desig||"").trim();
+    return (title?title+" ":"")+name+(desig?", "+desig:"");
+  }
+  function applicantFromForm(){
+    var name=cleanApplicantName(val("fAppName"));
+    return { title:name?val("fAppTitle"):"", name:name, designation:val("fAppDesig") };
+  }
+  function deductionCalc(total,months){
+    var whole=Math.round(Math.abs(total)||0);
+    var n=Math.max(1, Math.floor(months)||10);
+    var monthly=Math.floor(whole/n);
+    return { months:n, monthly:monthly, finalInstallment:whole-monthly*(n-1), total:whole };
+  }
+  /* Loan / advance sheet text. months null on advance = adjustment
+     against bills/receipts; loan defaults to 10 months. */
+  function composeGrantText(kind,total,app,months){
+    app={ title:app.title||"", name:cleanApplicantName(app.name), designation:app.designation||"" };
+    if(!app.name) app.title="";
+    var person=personText(app.title,app.name,app.designation);
+    var words="Rupees "+amountInWords(total)+" Only";
+    var isLoan=(kind==="loan");
+    var subject=isLoan
+      ? "Personal Loan of Rs. "+fmtAmt(total)+"/- Against Salary"+(person?" — "+person:"")
+      : "Advance of Rs. "+fmtAmt(total)+"/-"+(person?" to "+person:"");
+    var point1="A sum of Rs. "+fmtAmt(total)+"/- is required for the grant of "+(isLoan?"a loan":"an advance")+(person?" to "+person:"")+".";
+    var deductionLine, detailPoints;
+    var label=isLoan?"Loan Amount":"Advance Amount";
+    if(isLoan || months!=null){
+      var d=deductionCalc(total, isLoan?(months==null?10:months):months);
+      var pronoun=!person?"the":app.title==="Mr."?"his":(app.title==="Ms."||app.title==="Mrs.")?"her":"the";
+      deductionLine=(d.finalInstallment===d.monthly)
+        ? "The "+kind+" amount will be recovered by deducting Rs. "+fmtAmt(d.monthly)+"/- per month from "+pronoun+" salary over a period of "+d.months+" months."
+        : "The "+kind+" amount will be recovered by deducting Rs. "+fmtAmt(d.monthly)+"/- per month from "+pronoun+" salary over a period of "+d.months+" months (final installment Rs. "+fmtAmt(d.finalInstallment)+"/-).";
+      detailPoints=[
+        label+": Rs. "+fmtAmt(total)+"/-",
+        "Amount in Words: "+words
+      ];
+      if(person) detailPoints.push("Granted To: "+person);
+      if(app.designation) detailPoints.push("Designation: "+app.designation);
+      detailPoints.push("Monthly Deduction from Salary: Rs. "+fmtAmt(d.monthly)+"/-");
+      detailPoints.push("Duration: "+d.months+" Months");
+      detailPoints.push("Total Recovery: Rs. "+fmtAmt(d.total)+"/- (Rs. "+fmtAmt(d.monthly)+"/- × "+d.months+" months)");
+    } else {
+      var object=!person?"them":app.title==="Mr."?"him":(app.title==="Ms."||app.title==="Mrs.")?"her":"them";
+      deductionLine="The advance amount will be adjusted against the bills/receipts submitted by "+object+".";
+      detailPoints=[
+        label+": Rs. "+fmtAmt(total)+"/-",
+        "Amount in Words: "+words
+      ];
+      if(person) detailPoints.push("Granted To: "+person);
+      if(app.designation) detailPoints.push("Designation: "+app.designation);
+      detailPoints.push("Adjustment: Against bills/receipts submitted");
+    }
+    var point2="In view of the above, approval is requested for the grant of "
+      +(isLoan?"a loan":"an advance")+" of Rs. "+fmtAmt(total)+"/-"
+      +(person?(" to "+person):"")+".";
+    return { subject:subject, point1:point1, point2:point2, deductionLine:deductionLine, detailPoints:detailPoints };
+  }
+  /* ---------- Non-payment sheet types (Talha, 24 Dec 2026) ----------
+     Increment / salary revision / promotion are NOT payments: point 1
+     is written for the type itself (present salary, increment in
+     figures + words, new salary, effective date) and the generic
+     "A sum of Rs. ... is required" line NEVER appears here. Missing
+     fields are simply left out — nothing is invented. */
+  function possessiveFor(app){
+    if(app && app.title==="Mr.") return "his";
+    if(app && (app.title==="Ms."||app.title==="Mrs.")) return "her";
+    return "the employee's";
+  }
+  function capFirst(s){ s=String(s||""); return s.charAt(0).toUpperCase()+s.slice(1); }
+  /* "January 2027" / "January" / "1 January 2027" / "2027-01" -> clean
+     English effective text. A bare month means its next occurrence. */
+  function parseEffectiveText(s){
+    s=String(s||"").trim().replace(/\s+/g," ");
+    if(!s) return "";
+    var iso=s.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/);
+    if(iso){
+      var mi=parseInt(iso[2],10)-1;
+      if(mi>=0 && mi<12) return (iso[3]?parseInt(iso[3],10)+" ":"")+MONTHS_FULL[mi]+" "+iso[1];
+    }
+    var m=findMonth(s);
+    if(m){
+      var year=m.year;
+      if(!year){
+        var now=new Date(), idx=MONTH_MAP[m.full.toLowerCase()];
+        year=now.getFullYear()+(idx<now.getMonth()?1:0);
+      }
+      var dayM=s.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?=[A-Za-z])/);
+      var day=(dayM && parseInt(dayM[1],10)>=1 && parseInt(dayM[1],10)<=31) ? parseInt(dayM[1],10)+" " : "";
+      return day+m.full+" "+year;
+    }
+    return "";
+  }
+  function yearsText(v){
+    v=parseFloat(v)||0;
+    if(!v) return "";
+    if(v===0.5) return "six months";
+    if(v===1) return "one year";
+    if(v===1.5) return "one and a half years";
+    if(v===2.5) return "two and a half years";
+    if(Math.floor(v)===v && v<=20) return amountInWords(v).toLowerCase()+" years";
+    return v+" years";
+  }
+  function cleanApp(app){
+    app=app||{};
+    var name=cleanApplicantName(app.name);
+    return { title:name?(app.title||""):"", name:name, designation:String(app.designation||"").trim() };
+  }
+  function composeIncrementText(app,currentSalary,incrementAmount,effective,annual,opts){
+    app=cleanApp(app); opts=opts||{};
+    var person=personText(app.title,app.name,app.designation);
+    var cur=Math.round(parseFloat(currentSalary)||0);
+    var inc=Math.round(parseFloat(incrementAmount)||0);
+    var eff=parseEffectiveText(effective);
+    var appDate=parseEffectiveText(opts.applicationDate);
+    var service=yearsText(opts.serviceYears);
+    var lastInc=yearsText(opts.lastIncrementYears);
+    var label=(annual===false)?"Increment":"Annual Increment";
+    var poss=possessiveFor(app);
+    var subject=inc
+      ? label+" in Salary"+(person?(" of "+person):"")+" — Rs. "+fmtAmt(inc)+"/- per Month"
+      : label+" in Salary"+(person?(" — "+person):"");
+    var point1=person
+      ? "It is submitted that "+person+(app.designation?",":"")+" has requested an "+(annual===false?"increment":"annual increment")+" in "+poss+" salary"
+        +(appDate?(" vide "+poss+" application dated "+appDate+" (copy attached)."):" (application attached).")
+      : "It is submitted that an "+(annual===false?"increment":"annual increment")+" in salary has been requested"
+        +(appDate?(" vide application dated "+appDate+" (copy attached)."):" (application attached).");
+    if(service || lastInc){
+      var subjPronoun=app.title==="Mr."?"He":(app.title==="Ms."||app.title==="Mrs.")?"She":"The employee";
+      var bits=[];
+      if(service) bits.push("has been serving the institution for the last "+service);
+      if(lastInc) bits.push(poss+" last salary increment was granted about "+lastInc+" ago");
+      point1+=" "+subjPronoun+" "+bits.join(", and ")+".";
+    }
+    var effPart=eff?(" with effect from "+eff):"";
+    if(cur && inc){
+      point1+=" "+capFirst(poss)+" present salary is Rs. "+fmtAmt(cur)+"/- per month. An increment of Rs. "+fmtAmt(inc)+"/- (Rupees "+amountInWords(inc)+" only) per month is proposed, raising "+poss+" salary to Rs. "+fmtAmt(cur+inc)+"/- per month"+effPart+".";
+    } else if(inc){
+      point1+=" An increment of Rs. "+fmtAmt(inc)+"/- (Rupees "+amountInWords(inc)+" only) per month is proposed"+(person?(" in "+poss+" salary"):"")+effPart+".";
+    } else if(cur){
+      point1+=" "+capFirst(poss)+" present salary is Rs. "+fmtAmt(cur)+"/- per month. In view of the rising cost of living, a reasonable increment in "+poss+" salary is proposed"+effPart+".";
+    } else {
+      point1+=" In view of the rising cost of living, a reasonable increment in "+poss+" salary is proposed"+effPart+".";
+    }
+    var point2="In view of the above, approval is requested for the grant of "
+      +(inc?("an "+(annual===false?"increment":"annual increment")+" of Rs. "+fmtAmt(inc)+"/- per month")
+           :("a reasonable "+(annual===false?"increment":"annual increment")))
+      +(person?(" in the salary of "+person+(app.designation&&(eff||!inc)?",":"")):" in salary")
+      +(eff?(" with effect from "+eff):(inc?"":" with effect from the date of approval"))+".";
+    /* Detail points carry NO repeated amounts — present/increment/new
+       salary already stand in point 1, the increment once more in the
+       approval line. Nothing is repeated just to fill the list. */
+    var detailPoints=[];
+    if(person) detailPoints.push("Employee: "+person);
+    if(app.designation) detailPoints.push("Designation: "+app.designation);
+    if(service) detailPoints.push("Service in the Institution: "+service);
+    if(lastInc) detailPoints.push("Last Increment: about "+lastInc+" ago");
+    if(appDate) detailPoints.push("Application Dated: "+appDate+" (copy attached)");
+    if(eff) detailPoints.push("Effective From: "+eff);
+    return { subject:subject, point1:point1, point2:point2, deductionLine:"", detailPoints:detailPoints };
+  }
+  function composeRevisionText(app,currentSalary,revisedSalary,effective){
+    app=cleanApp(app);
+    var person=personText(app.title,app.name,app.designation);
+    var cur=Math.round(parseFloat(currentSalary)||0);
+    var rev=Math.round(parseFloat(revisedSalary)||0);
+    var eff=parseEffectiveText(effective);
+    var effPart=eff?(" with effect from "+eff):"";
+    var poss=possessiveFor(app);
+    var diff=(cur && rev && rev>cur)?(rev-cur):0;
+    var subject="Revision of Salary"+(person?(" of "+person):"")+(rev?(" — Rs. "+fmtAmt(rev)+"/- per Month"):"");
+    var point1=person
+      ? "It is submitted that a revision in the salary of "+person+(app.designation?",":"")+" is proposed (application attached)."
+      : "It is submitted that a revision of salary is proposed (application attached).";
+    if(cur && rev){
+      point1+=" "+capFirst(poss)+" present salary is Rs. "+fmtAmt(cur)+"/- per month, which is proposed to be revised to Rs. "+fmtAmt(rev)+"/- (Rupees "+amountInWords(rev)+" only) per month"
+        +(diff?(", an increase of Rs. "+fmtAmt(diff)+"/- per month"):"")+effPart+".";
+    } else if(rev){
+      point1+=" The salary is proposed to be revised to Rs. "+fmtAmt(rev)+"/- (Rupees "+amountInWords(rev)+" only) per month"+effPart+".";
+    } else if(cur){
+      point1+=" "+capFirst(poss)+" present salary is Rs. "+fmtAmt(cur)+"/- per month"+effPart+".";
+    }
+    var point2="In view of the above, approval is requested for the revision of salary"
+      +(person?(" of "+person):"")+(rev?(" to Rs. "+fmtAmt(rev)+"/- per month"):"")+effPart+".";
+    var detailPoints=[];
+    if(person) detailPoints.push("Employee: "+person);
+    if(app.designation) detailPoints.push("Designation: "+app.designation);
+    if(eff) detailPoints.push("Effective From: "+eff);
+    return { subject:subject, point1:point1, point2:point2, deductionLine:"", detailPoints:detailPoints };
+  }
+  function composePromotionText(app,newDesignation,newSalary,effective){
+    app=cleanApp(app);
+    var person=personText(app.title,app.name,"");
+    var personFull=personText(app.title,app.name,app.designation);
+    var newDesig=String(newDesignation||"").trim();
+    var sal=Math.round(parseFloat(newSalary)||0);
+    var eff=parseEffectiveText(effective);
+    var effPart=eff?(" with effect from "+eff):"";
+    var subject="Promotion"+(person?(" of "+person):"")+(newDesig?(" to "+newDesig):"");
+    var point1=personFull
+      ? "It is submitted that "+personFull+(app.designation?",":"")+" is proposed for promotion"+(newDesig?(" to the post of "+newDesig):"")+effPart+" (application attached)."
+      : "It is submitted that a promotion"+(newDesig?(" to the post of "+newDesig):"")+" is proposed"+effPart+" (application attached).";
+    if(sal){
+      point1+=" On promotion, "+possessiveFor(app)+" salary will be Rs. "+fmtAmt(sal)+"/- (Rupees "+amountInWords(sal)+" only) per month.";
+    }
+    var point2="In view of the above, approval is requested for the promotion"
+      +(person?(" of "+person):"")+(newDesig?(" to the post of "+newDesig):"")+effPart+".";
+    var detailPoints=[];
+    if(person) detailPoints.push("Employee: "+person);
+    if(app.designation) detailPoints.push("Present Designation: "+app.designation);
+    if(newDesig) detailPoints.push("New Designation: "+newDesig);
+    /* New salary already stands in point 1 — not repeated here. */
+    if(eff) detailPoints.push("Effective From: "+eff);
+    return { subject:subject, point1:point1, point2:point2, deductionLine:"", detailPoints:detailPoints };
+  }
+  /* Full subject from a base label: "Payment of Electricity Bill" +
+     amount + month. A base already carrying an amount, or ending in
+     "to <person>", gets the amount appended with a dash instead. */
+  function fullSubject(base,total,monthPhrase){
+    base=String(base||"").trim();
+    if(!base) base="Payment of Bill";
+    if(/Rs\.\s*[\d,]+/.test(base)) return base;
+    if(!total) return base+(monthPhrase||"");
+    if(/\sto\s+[A-Z]/.test(base)) return base+" — Rs. "+fmtAmt(total)+"/-"+(monthPhrase||"");
+    return base+" of Rs. "+fmtAmt(total)+"/-"+(monthPhrase||"");
+  }
+  function sheetMonthPhrase(){
+    var m=findMonth(val("fPurpose"));
+    if(m) return " for the Month of "+m.full+" "+(m.year||new Date().getFullYear());
+    var d=$("fDate").value ? new Date($("fDate").value+"T00:00:00") : new Date();
+    if(isNaN(d)) d=new Date();
+    return " for the Month of "+MONTHS_FULL[d.getMonth()]+" "+d.getFullYear();
+  }
+  function isPersonPurpose(p){ return p==="loan"||p==="advance"||p==="increment"||p==="revision"||p==="promotion"; }
+  function isNonPaymentPurpose(p){ return p==="increment"||p==="revision"||p==="promotion"; }
+  function updatePurposeBoxes(){
+    $("applicantBox").style.display=isPersonPurpose(sheetPurpose)?"":"none";
+    $("incrementBox").style.display=isNonPaymentPurpose(sheetPurpose)?"":"none";
+    $("loanMonthsField").style.display=(sheetPurpose==="loan"||sheetPurpose==="advance")?"":"none";
+    $("curSalaryField").style.display=(sheetPurpose==="promotion")?"none":"";
+    $("incAmountField").style.display=(sheetPurpose==="increment")?"":"none";
+    $("newDesigField").style.display=(sheetPurpose==="promotion")?"":"none";
+    $("annualRow").style.display=(sheetPurpose==="increment")?"":"none";
+    $("serviceRow").style.display=(sheetPurpose==="increment")?"":"none";
+    /* Keep the sheet Amount in step with the type's own amount. */
+    if(sheetPurpose==="increment" && val("fIncAmount")) $("fAmount").value=val("fIncAmount");
+    if(sheetPurpose==="revision" && val("fNewSalary")) $("fAmount").value=val("fNewSalary");
+    if(sheetPurpose==="promotion" && val("fNewSalary")) $("fAmount").value=val("fNewSalary");
+    if(sheetPurpose==="increment"){
+      var cur=parseFloat(val("fCurSalary"))||0, inc=parseFloat(val("fIncAmount"))||0;
+      if(cur && inc) $("fNewSalary").value=cur+inc;
+    }
+  }
+  function currentComposed(){
+    var amt=sheetAmountUsed();
+    if((sheetPurpose==="loan"||sheetPurpose==="advance")){
+      var app=applicantFromForm();
+      if(!amt) return null;
+      var mv=val("fLoanMonths");
+      var months=mv===""?null:parseInt(mv,10);
+      return composeGrantText(sheetPurpose,amt,app,months);
+    }
+    if(sheetPurpose==="increment"){
+      return composeIncrementText(applicantFromForm(), val("fCurSalary"),
+        val("fIncAmount"), val("fEffMonth"), $("fIncAnnual").checked,
+        { serviceYears:val("fServiceYears"), lastIncrementYears:val("fLastIncrement"), applicationDate:val("fAppDate") });
+    }
+    if(sheetPurpose==="revision"){
+      return composeRevisionText(applicantFromForm(), val("fCurSalary"),
+        val("fNewSalary"), val("fEffMonth"));
+    }
+    if(sheetPurpose==="promotion"){
+      return composePromotionText(applicantFromForm(), val("fNewDesig"),
+        val("fNewSalary"), val("fEffMonth"));
+    }
+    return null;
+  }
+  function currentDeductionLine(){
+    if(loadedDeduction!==null) return loadedDeduction;
+    var c=currentComposed();
+    return c?c.deductionLine:"";
+  }
+  function currentDetailPoints(){
+    if(loadedDetailPoints!==null) return loadedDetailPoints;
+    var amt=sheetAmountUsed();
+    var c=currentComposed();
+    if(c) return c.detailPoints;
+    if(!amt) return [];
+    var words="Rupees "+amountInWords(amt)+" Only";
+    if(sheetType==="quotation"){
+      var low=lowestItem(); if(!low) return [];
+      var item=titleCase(quoteItem||"the required items");
+      return [
+        "Item: "+item,
+        "Quotations Received: "+cleanItems().length,
+        "Lowest Quotation: "+low.name,
+        "Recommended for Approval: "+low.name
+      ];
+    }
+    if(sheetType==="details"){
+      return [
+        "Amount in Words: "+words,
+        "Purpose: "+(val("fSubject")||"Payment of Bills"),
+        "Month: "+sheetMonthPhrase().replace(/^ for the Month of /,""),
+        "Number of Bills: "+cleanItems().length
+      ];
+    }
+    if(sheetPurpose==="other"){
+      return [
+        "Amount in Words: "+words,
+        "Purpose: "+(val("fSubject")||"—"),
+        "Number of Items: 1"
+      ];
+    }
+    return [
+      "Amount in Words: "+words,
+      "Purpose: "+(val("fSubject")||"Payment of Bill"),
+      "Month: "+sheetMonthPhrase().replace(/^ for the Month of /,""),
+      "Number of Bills: 1"
+    ];
+  }
+  function refreshSubject(){
+    if(!subjectAuto) return;
+    var amt=sheetAmountUsed();
+    var c=currentComposed();
+    if(c){ $("fSubject").value=c.subject; return; }
+    if(sheetType==="quotation"){
+      var low=lowestItem();
+      if(low) $("fSubject").value="Quotation for "+titleCase(quoteItem||"the required items")+" — Lowest Quotation: "+low.name+" Rs. "+fmtAmt(low.amount)+"/-";
+      return;
+    }
+    if(subjectBase) $("fSubject").value=fullSubject(subjectBase,amt,subjectMonth);
+  }
   function autoPoint1(){
     if(sheetType==="details"){
       var t=itemsTotal();
@@ -756,9 +1276,21 @@
       return "A sum of Rs. "+fmtAmt(t)+"/- is required for payment of bills"+monthPartFromText(val("fPurpose"))+". Details are as under:";
     }
     if(sheetType==="quotation"){
-      var need=val("fPurpose");
-      if(need) return ensureSentence(need);
-      return "Quotations have been received from the following vendors for the required items, as per the attached quotation lists. Details are as under:";
+      var low=lowestItem();
+      var item=(quoteItem||"the required items");
+      if(low) return "Quotations were received from the following vendors for "+item+". The lowest quotation of Rs. "+fmtAmt(low.amount)+"/- from "+low.name+" is recommended for approval. Details are as under:";
+      return "Quotations were received from the following vendors for "+item+". Details are as under:";
+    }
+    var composed=currentComposed();
+    if(composed) return composed.point1;
+    if(sheetPurpose==="other"){
+      var amtO=parseFloat(val("fAmount"))||0;
+      var otherKind=nonPaymentKindFromText(val("fSubject")+" "+val("fPurpose"));
+      if(otherKind==="increment") return composeIncrementText(applicantFromForm(), val("fCurSalary"), val("fIncAmount")||amtO, val("fEffMonth"), true, { serviceYears:val("fServiceYears"), lastIncrementYears:val("fLastIncrement"), applicationDate:val("fAppDate") }).point1;
+      if(otherKind==="revision") return composeRevisionText(applicantFromForm(), val("fCurSalary"), val("fNewSalary")||amtO, val("fEffMonth")).point1;
+      if(otherKind==="promotion") return composePromotionText(applicantFromForm(), val("fNewDesig"), val("fNewSalary")||amtO, val("fEffMonth")).point1;
+      if(amtO) return "A sum of Rs. "+fmtAmt(amtO)+"/- is required for the purpose stated in the subject above. Details are as under:";
+      return "Approval is requested for the purpose stated in the subject above. Details are as under:";
     }
     var amt=parseFloat(val("fAmount"))||0, purp=val("fPurpose");
     if(autoDetail) return composePoint1(amt, autoDetail);
@@ -767,6 +1299,15 @@
     return composePoint1(amt, clauseFromPhrase(purp));
   }
   function autoPoint2(){
+    var composed=currentComposed();
+    if(composed && composed.point2) return composed.point2;
+    if(sheetPurpose==="other"){
+      var otherKind=nonPaymentKindFromText(val("fSubject")+" "+val("fPurpose"));
+      var amtO=parseFloat(val("fAmount"))||0;
+      if(otherKind==="increment") return composeIncrementText(applicantFromForm(), val("fCurSalary"), val("fIncAmount")||amtO, val("fEffMonth"), true, { serviceYears:val("fServiceYears"), lastIncrementYears:val("fLastIncrement"), applicationDate:val("fAppDate") }).point2;
+      if(otherKind==="revision") return composeRevisionText(applicantFromForm(), val("fCurSalary"), val("fNewSalary")||amtO, val("fEffMonth")).point2;
+      if(otherKind==="promotion") return composePromotionText(applicantFromForm(), val("fNewDesig"), val("fNewSalary")||amtO, val("fEffMonth")).point2;
+    }
     if(sheetType==="quotation"){
       var low=lowestItem();
       if(!low) return "";
@@ -775,13 +1316,29 @@
     if(sheetType==="details"){
       var t=itemsTotal();
       if(!t && !cleanItems().length) return "";
-      return composePoint2(t);
+      return composePoint2(t, "payment of bills"+monthPartFromText(val("fPurpose")));
     }
     var amt=parseFloat(val("fAmount"))||0;
-    if(!amt && !val("fPurpose")) return "";
-    return composePoint2(amt);
+    if(!amt && !val("fPurpose") && !val("fSubject")) return "";
+    return composePoint2(amt, approvalForFromSubject());
+  }
+  /* What the approval line may refer to when there is NO amount:
+     the purpose in the subject — never an invented amount. */
+  function approvalForFromSubject(){
+    var s=val("fSubject").replace(/\s+of Rs\.\s*[\d,]+\/-/i,"").replace(/\s+—\s*Rs\.\s*[\d,]+\/-.*$/i,"").trim();
+    if(!s || /^payment of bill$/i.test(s)) return "";
+    if(/\b(qarz|tankhwah|bijli|doodh|hazar|kharcha|kiraya|mehman|akhbar)\b/i.test(s)) return "";
+    return s.charAt(0).toLowerCase()+s.slice(1);
+  }
+  function nonPaymentKindFromText(t){
+    t=String(t||"").toLowerCase();
+    if(/\bincrement\b|izafa|increase (of|in) salary/.test(t)) return "increment";
+    if(/salary revision|revision of salary/.test(t)) return "revision";
+    if(/\bpromotion\b|promoted|designation change/.test(t)) return "promotion";
+    return "";
   }
   function refreshAutoPoints(force){
+    refreshSubject();
     if(force || !point1Manual) $("fPoint1").value=autoPoint1();
     if(force || !point2Manual) $("fPoint2").value=autoPoint2();
   }
@@ -815,12 +1372,20 @@
     $("pPoint2").textContent=val("fPoint2")||"—";
     var p3=val("fPoint3");
     $("pPoint3").style.display=p3?"":"none"; $("pPoint3").textContent=p3;
+    var ded=currentDeductionLine();
+    $("pDeduction").style.display=ded?"":"none"; $("pDeduction").textContent=ded;
+    var dps=currentDetailPoints();
+    if(dps.length){
+      $("pDetailPoints").style.display="";
+      $("pDetailPoints").innerHTML='<div class="dp-title">Details:</div><ul>'+dps.map(function(d){ return "<li>"+esc(d)+"</li>"; }).join("")+"</ul>";
+    } else { $("pDetailPoints").style.display="none"; $("pDetailPoints").innerHTML=""; }
     if(sheetType!=="normal"){ var used0=sheetAmountUsed(); if(used0>0) $("fAmount").value=used0; }
     var amt=parseFloat(val("fAmount"));
     if(amt>0){
       var w="Rupees "+amountInWords(amt)+" Only";
       $("wordsBox").textContent="Amount in words: "+w;
-      $("pWords").style.display=""; $("pWords").textContent="Amount in Words: "+w;
+      var wordsAlready=isNonPaymentPurpose(sheetPurpose) || dps.join(" ").indexOf("Amount in Words")>=0;
+      $("pWords").style.display=wordsAlready?"none":""; $("pWords").textContent="Amount in Words: "+w;
     } else {
       $("wordsBox").textContent="Amount in words: —";
       $("pWords").style.display="none";
@@ -854,6 +1419,7 @@
       html+='<tr'+(isLow?' class="lowest"':'')+'><td class="sno">'+(i+1)+'</td><td>'+det+'</td><td class="amt">'+fmtAmt(it.amount)+'</td></tr>';
     });
     if(sheetType==="details") html+='<tr class="total"><td></td><td style="text-align:right">TOTAL</td><td class="amt">'+fmtAmt(itemsTotal())+'</td></tr>';
+    if(sheetType==="quotation" && low) html+='<tr class="total"><td></td><td style="text-align:right">LOWEST QUOTATION</td><td class="amt">'+fmtAmt(low.amount)+'</td></tr>';
     tbl.innerHTML=html;
     wrap.style.display="";
     /* Sheet amount follows the table: TOTAL for details, lowest quotation for quotation */
@@ -979,20 +1545,29 @@
      the output is always polished office English. */
   function clauseFromPhrase(p){
     p=String(p||"").trim().replace(/\.$/,"");
-    if(!p) return "for the above-mentioned expenses";
+    if(!p) return "for the expenses stated above";
     var lp=p.toLowerCase();
     if(lp.indexOf("payment of ")===0) return "for the payment of "+p.slice(11);
     if(lp.indexOf("purchase of ")===0) return "for the purchase of "+p.slice(12);
     if(lp.indexOf("submission of ")===0) return "for the submission of "+p.slice(14);
     return "for "+p;
   }
+  /* Point 1 "sum of Rs" line is ONLY for payment types where an amount
+     is actually being approved (bills/expense, advance, loan, refund,
+     fee...). With no amount, point 1 asks approval for the purpose
+     itself — it never invents a sum (Talha, 24 Dec 2026). */
   function composePoint1(amount, detail){
-    var head = amount ? "A sum of Rs. "+fmtAmt(amount)+"/- is required" : "A sum is required";
-    return head+" "+(detail||"for the above-mentioned expenses")+".";
+    if(amount) return "A sum of Rs. "+fmtAmt(amount)+"/- is required "+(detail||"for the expenses stated above")+".";
+    if(detail) return "Approval is requested "+detail+".";
+    return "Approval is requested for the purpose stated in the subject above.";
   }
-  function composePoint2(amount){
+  /* Approval line: "above-mentioned amount" only when an amount was
+     actually mentioned above; otherwise it refers to the purpose. */
+  function composePoint2(amount, approvalFor){
+    if(amount && approvalFor) return "In view of the above, it is therefore requested that a sum of Rs. "+fmtAmt(amount)+"/- may kindly be approved for "+approvalFor+".";
     if(amount) return "In view of the above, it is therefore requested that a sum of Rs. "+fmtAmt(amount)+"/- may kindly be approved for further payment.";
-    return "In view of the above, it is therefore requested that the above-mentioned amount may kindly be approved for further payment.";
+    if(approvalFor) return "In view of the above, it is therefore requested that approval may kindly be accorded for "+approvalFor+".";
+    return "In view of the above, it is therefore requested that approval may kindly be accorded for the purpose stated in the subject above.";
   }
 
   /* Derive the sheet SUBJECT from the recognised purpose, so the subject is
@@ -1007,6 +1582,220 @@
     return s.charAt(0).toUpperCase()+s.slice(1);
   }
 
+  var DESIGNATIONS=[
+    [/\bin-?charge students? affairs\b/i,"In-charge Student Affairs"],
+    [/\bstudents? affairs incharge\b/i,"Students Affairs Incharge"],
+    [/\bstudents? affairs officer\b/i,"Students Affairs Officer"],
+    [/\bdata entry operator\b/i,"Data Entry Operator"],
+    [/\bcomputer operator\b/i,"Computer Operator"],
+    [/\boffice assistant\b/i,"Office Assistant"],
+    [/\bmanaging director\b|\bmd\b/i,"Managing Director"],
+    [/\bdirector finance\b/i,"Director Finance"],
+    [/\bvice principal\b/i,"Vice Principal"],
+    [/\bdirector\b/i,"Director"],
+    [/\bprincipal\b/i,"Principal"],
+    [/\bhead of department\b|\bhod\b/i,"Head of Department"],
+    [/\bassociate professor\b/i,"Associate Professor"],
+    [/\bassistant professor\b/i,"Assistant Professor"],
+    [/\bprofessor\b/i,"Professor"],
+    [/\blecturer\b/i,"Lecturer"],
+    [/\bdemonstrator\b/i,"Demonstrator"],
+    [/\bchief accountant\b/i,"Chief Accountant"],
+    [/\baccounts officer\b/i,"Accounts Officer"],
+    [/\baccountant\b/i,"Accountant"],
+    [/\blibrarian\b/i,"Librarian"],
+    [/\badministrator\b/i,"Administrator"],
+    [/\bcoordinator\b/i,"Coordinator"],
+    [/\bsupervisor\b/i,"Supervisor"],
+    [/\bmanager\b/i,"Manager"],
+    [/\bwarden\b/i,"Warden"],
+    [/\bincharge\b/i,"Incharge"],
+    [/\bclerk\b/i,"Clerk"],
+    [/\bpeon\b/i,"Peon"],
+    [/\bdriver\b/i,"Driver"],
+    [/\bguard\b/i,"Guard"],
+    [/\bteacher\b/i,"Teacher"]
+  ];
+  var NAME_STOP={loan:1,qarz:1,advance:1,salary:1,tankhwah:1,tankha:1,personal:1,against:1,grant:1,application:1,increment:1,izafa:1,increase:1,annual:1,promotion:1,promoted:1,revision:1,current:1,present:1,existing:1,mojooda:1,revised:1,effective:1,mein:1,students:1,student:1,affairs:1,incharge:1,in:1,charge:1,coordinator:1,administrator:1,manager:1,supervisor:1,warden:1,operator:1,data:1,entry:1,for:1,to:1,of:1,the:1,rs:1,rupees:1,month:1,months:1,mah:1,mahine:1,installment:1,installments:1,qist:1,refund:1,fee:1,mr:1,ms:1,mrs:1,dr:1,md:1,director:1,finance:1,principal:1,lecturer:1,accountant:1,demonstrator:1,professor:1,clerk:1,teacher:1,driver:1,guard:1,peon:1,librarian:1,hod:1,department:1,head:1,managing:1,chief:1,officer:1,accounts:1,assistant:1,associate:1,vice:1};
+  /* Capitalised 2-3 word person name + title + designation (portal twin). */
+  function extractPerson(raw){
+    var tm=raw.match(/\b(Mr|Ms|Mrs|Dr)\.?\s+/i);
+    var title=tm ? (titleCase(tm[1])+".") : "";
+    var designation="";
+    for(var i=0;i<DESIGNATIONS.length;i++){ if(DESIGNATIONS[i][0].test(raw)){ designation=DESIGNATIONS[i][1]; break; } }
+    var words=raw.replace(/[^A-Za-z\s]/g," ").split(/\s+/).filter(Boolean);
+    var best=[], run=[];
+    for(var j=0;j<words.length;j++){
+      var w=words[j];
+      var cap=/^[A-Z][a-z]+$/.test(w) || /^[A-Z]{2,}$/.test(w);
+      if(cap && !NAME_STOP[w.toLowerCase()] && !isReservedNameWord(w) && MONTH_MAP[w.toLowerCase()]===undefined){
+        run.push(w); if(run.length>best.length) best=run.slice();
+      } else run=[];
+    }
+    var name=best.length?cleanApplicantName(titleCase(best.slice(0,3).join(" "))):"";
+    return { title:name?title:"", name:name, designation:designation };
+  }
+  function extractMonths(raw){
+    var m=raw.match(/(\d{1,2})\s*(months?|mah(?:ine)?|installments?|qist(?:en)?)\b/i);
+    if(!m) return null;
+    var n=parseInt(m[1],10);
+    return (n>=1 && n<=60)?n:null;
+  }
+
+  /* All money amounts in a line, in order. Years (2027 after a month,
+     or a bare 19xx/20xx) and day numbers before a month are not money.
+     Word amounts ("5 hazar") count once. */
+  function findAmounts(raw){
+    var text=String(raw||""), out=[], spans=[];
+    var wre=/([a-z]+|\d[\d,]*)\s+(crore|lakh|lac|hazar|thousand)\b/gi, m;
+    var mult={crore:10000000,lakh:100000,lac:100000,hazar:1000,thousand:1000};
+    while((m=wre.exec(text))!==null){
+      var n=NUMWORDS[m[1].toLowerCase()];
+      if(n===undefined){ var d=parseFloat(m[1].replace(/,/g,"")); if(!isNaN(d)) n=d; }
+      if(n===undefined) continue;
+      out.push({ value:n*mult[m[2].toLowerCase()], index:m.index });
+      spans.push([m.index, m.index+m[0].length]);
+    }
+    var dre=/(?:\brs\.?\s*)?(\d{1,3}(?:,\d{3})+|\d+)/gi;
+    while((m=dre.exec(text))!==null){
+      var inside=false;
+      for(var i=0;i<spans.length;i++) if(m.index>=spans[i][0] && m.index<spans[i][1]) inside=true;
+      if(inside) continue;
+      var v=parseFloat(m[1].replace(/,/g,""));
+      var after=text.slice(m.index+m[0].length);
+      var before=text.slice(0,m.index);
+      if(v>=1900 && v<=2100 && !/,/.test(m[1])) continue;              // a year
+      if(v>=1 && v<=31 && /^\s*(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\b/i.test(after)) continue; // a day
+      if(/\b(months?|mahine|installments?|qist)\b/i.test(after.slice(0,14))) continue;
+      if(/^\s*(years?|saal)\b/i.test(after)) continue;              // service years
+      if(/^\.\d/.test(after) || /\d\.$/.test(before)) continue;     // decimal parts (2.5)
+      out.push({ value:v, index:m.index });
+    }
+    out.sort(function(a,b){ return a.index-b.index; });
+    return out;
+  }
+  /* Amount written right after a label: "current salary 60000",
+     "mojooda tankhwah 60000", "increment 5000", "izafa 5 hazar". */
+  function labelledAmount(raw, labelRe){
+    var re=new RegExp("(?:"+labelRe+")\\s*(?:salary|tankhwah|tankha|pay|of|rs\\.?)?\\s*(?:rs\\.?\\s*)?([a-z]+|\\d[\\d,]*)\\s*(crore|lakh|lac|hazar|thousand)?\\b","i");
+    var m=String(raw||"").match(re);
+    if(!m) return 0;
+    var mult={crore:10000000,lakh:100000,lac:100000,hazar:1000,thousand:1000};
+    var n=NUMWORDS[String(m[1]).toLowerCase()];
+    if(n===undefined){ var d=parseFloat(String(m[1]).replace(/,/g,"")); if(!isNaN(d)) n=d; }
+    if(n===undefined) return 0;
+    if(m[2]) return n*mult[m[2].toLowerCase()];
+    if(n>=1900 && n<=2100) return 0;
+    var tail=String(raw||"").slice(m.index+m[0].length);
+    if(/^\s*(years?|saal)\b/i.test(tail) || /^\.\d/.test(tail)) return 0;
+    return n;
+  }
+  function effectiveFromLine(raw, month){
+    if(!month) return "";
+    var dayM=String(raw).match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\b/i);
+    var day=(dayM && parseInt(dayM[1],10)>=1 && parseInt(dayM[1],10)<=31)?(parseInt(dayM[1],10)+" "):"";
+    return parseEffectiveText(day+month.full+(month.year?(" "+month.year):""));
+  }
+  /* Increment / revision / promotion Auto lines. Returns a full result
+     object like parseAutoLine, or null when the line is not one of
+     these non-payment types. */
+  function parseNonPaymentLine(raw, low, month){
+    var kind="";
+    if(/\bincrement\b|tankhwah mein izafa|salary increase|increase (of|in) salary|\bizafa\b/.test(low)) kind="increment";
+    else if(/salary revision|revision of salary|tankhwah revision/.test(low)) kind="revision";
+    else if(/\bpromotion\b|\bpromoted\b|designation change|ohda tabdeel/.test(low)) kind="promotion";
+    if(!kind) return null;
+    var person=extractPerson(raw);
+    var appDateM=raw.match(/(?:application|dated|date)[^0-9]{0,20}(\d{1,2})\s+(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\s+(\d{4})/i)
+      || raw.match(/(\d{1,2})\s+(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\s+(\d{4})\s*(?:ki\s+)?application/i);
+    var applicationDate=appDateM ? parseEffectiveText(appDateM[1]+" "+appDateM[2]+" "+appDateM[3]) : "";
+    var effRaw=appDateM ? raw.replace(appDateM[0]," ") : raw;
+    var eff=effectiveFromLine(effRaw, findMonth(effRaw));
+    var serviceM=raw.match(/(\d+(?:\.\d+)?)\s*(?:years?|saal)\s+(?:of\s+)?service/i)
+      || raw.match(/(?:service|serving|working)[^0-9]{0,25}(\d+(?:\.\d+)?)\s*(?:years?|saal)/i);
+    var serviceYears=serviceM?parseFloat(serviceM[1]):"";
+    var lastM=raw.match(/last increment[^0-9]{0,35}(\d+(?:\.\d+)?)\s*(?:years?|saal)/i)
+      || raw.match(/aakhri increment[^0-9]{0,25}(\d+(?:\.\d+)?)\s*(?:years?|saal)/i)
+      || raw.match(/(\d+(?:\.\d+)?)\s*(?:years?|saal)\s+(?:pehle|ago)[^.]*(?:increment|izafa)/i);
+    var lastIncrementYears=lastM?parseFloat(lastM[1]):"";
+    var amounts=findAmounts(raw).map(function(a){ return a.value; });
+    var cur=labelledAmount(raw,"current|present|existing|mojooda|purani");
+    var inc=labelledAmount(raw,"increment|izafa|increase");
+    var rev=labelledAmount(raw,"revised|new|nayi|nai");
+    /* "60000 se 65000" / "from 60000 to 65000": present -> new salary. */
+    var rangeM=raw.match(/(\d[\d,]*)\s+(?:se|to)\s+(\d[\d,]*)/i);
+    if(rangeM && amounts.length>=2){
+      var r1=parseFloat(rangeM[1].replace(/,/g,"")), r2=parseFloat(rangeM[2].replace(/,/g,""));
+      if(r2>r1 && (r1<1900 || /,/.test(rangeM[1]))){ cur=cur||r1; rev=rev||r2; }
+    }
+    var pool=amounts.slice();
+    [cur,inc,rev].forEach(function(v){
+      if(v){ var ix=pool.indexOf(v); if(ix>=0) pool.splice(ix,1); }
+    });
+    if(kind==="increment"){
+      if(!inc && rev && cur && rev>cur) inc=rev-cur;
+      if(!inc && pool.length===1) inc=pool[0];
+      if(!inc && pool.length>=2){
+        /* Two unlabelled amounts: the smaller is the increment, the
+           larger the present salary. */
+        inc=Math.min.apply(null,pool);
+        if(!cur) cur=Math.max.apply(null,pool);
+      }
+      if(inc && !cur && pool.length===1 && pool[0]!==inc && pool[0]>inc) cur=pool[0];
+      var annual=/\bannual\b|salana/.test(low);
+      var comp=composeIncrementText(person,cur,inc,eff,annual,
+        { serviceYears:serviceYears, lastIncrementYears:lastIncrementYears, applicationDate:applicationDate });
+      return { purpose:"increment", applicant:person, amount:inc,
+        currentSalary:cur||"", incrementAmount:inc||"", newSalary:(cur&&inc)?(cur+inc):"",
+        effectiveMonth:eff, annualIncrement:annual,
+        serviceYears:serviceYears, lastIncrementYears:lastIncrementYears, applicationDate:applicationDate,
+        subject:comp.subject, subjectBase:"", subjectMonth:"",
+        purposeText:(annual?"Annual increment":"Increment")+" in salary"+(person.name?(" of "+personText(person.title,person.name,person.designation)):""),
+        detail:"", cat:annual?"Annual Increment":"Salary Increment" };
+    }
+    if(kind==="revision"){
+      if(!rev && pool.length===1) rev=pool[0];
+      if(!rev && pool.length>=2){ rev=Math.max.apply(null,pool); if(!cur) cur=Math.min.apply(null,pool); }
+      if(rev && !cur && pool.length===1 && pool[0]!==rev && pool[0]<rev) cur=pool[0];
+      var rcomp=composeRevisionText(person,cur,rev,eff);
+      return { purpose:"revision", applicant:person, amount:rev,
+        currentSalary:cur||"", incrementAmount:"", newSalary:rev||"",
+        effectiveMonth:eff, annualIncrement:false,
+        subject:rcomp.subject, subjectBase:"", subjectMonth:"",
+        purposeText:"Revision of salary"+(person.name?(" of "+personText(person.title,person.name,person.designation)):""),
+        detail:"", cat:"Salary Revision" };
+    }
+    /* Promotion: "Promotion Ali Akhtar Lecturer to Assistant Professor
+       salary 90000 January 2027" — designation after "to" is the new
+       post; a designation before it is the present post. */
+    var newDesig="";
+    var toM=raw.match(/\bto\s+(.+?)(?=\s+(?:salary|tankhwah|rs\.?|\d)|,|$)/i);
+    if(toM){
+      var cand=toM[1].trim();
+      for(var di=0;di<DESIGNATIONS.length;di++){
+        if(DESIGNATIONS[di][0].test(cand)){ newDesig=DESIGNATIONS[di][1]; break; }
+      }
+      if(!newDesig && /^[A-Za-z][A-Za-z ]{2,40}$/.test(cand) && !/salary|increment/i.test(cand)) newDesig=titleCase(cand);
+    }
+    if(person.designation && newDesig && person.designation===newDesig){
+      /* Only the new post was named; present post is unknown. */
+      var beforeTo=toM ? raw.slice(0,raw.toLowerCase().indexOf(" to ")) : raw;
+      var presentFound="";
+      for(var dj=0;dj<DESIGNATIONS.length;dj++){
+        if(DESIGNATIONS[dj][1]!==newDesig && DESIGNATIONS[dj][0].test(beforeTo)){ presentFound=DESIGNATIONS[dj][1]; break; }
+      }
+      person.designation=presentFound;
+    }
+    var sal=rev || labelledAmount(raw,"salary|tankhwah") || (pool.length?Math.max.apply(null,pool):0);
+    var pcomp=composePromotionText(person,newDesig,sal,eff);
+    return { purpose:"promotion", applicant:person, amount:sal,
+      currentSalary:"", incrementAmount:"", newSalary:sal||"", newDesignation:newDesig,
+      effectiveMonth:eff, annualIncrement:false,
+      subject:pcomp.subject, subjectBase:"", subjectMonth:"",
+      purposeText:"Promotion"+(person.name?(" of "+personText(person.title,person.name,"")):"")+(newDesig?(" to "+newDesig):""),
+      detail:"", cat:"Promotion" };
+  }
+
   function parseAutoLine(rawInput){
     var raw=String(rawInput||"").trim().replace(/\s+/g," ");
     var low=raw.toLowerCase();
@@ -1018,14 +1807,21 @@
     if(wa){ amount=wa.value; work=work.replace(wa.text," "); }
     else amount=digitAmount(work);
     var monthPhrase = month ? " for the month of "+month.full+" "+(month.year||new Date().getFullYear()) : "";
+    var subjectMonthPhrase = month ? " for the Month of "+month.full+" "+(month.year||new Date().getFullYear()) : "";
     var name=extractName(raw, month, wa);
     var subject="Payment of Bill", purpose="", cat="", fallbackDetail="", subjectLocked=false;
     var detailOverride="";   // specific professional Point-1 clause set by a branch below
     var hasAust=/\baust\b/.test(low);
 
-    /* Staff-taught categories are checked FIRST — their office wording wins. */
+    /* Non-payment types FIRST (increment / salary revision / promotion):
+       their point 1 is type-specific, never the generic sum-of-Rs line,
+       and commas in the line must not turn them into a details table. */
+    var nonPay=parseNonPaymentLine(raw, low, month);
+    if(nonPay) return nonPay;
+
+    /* Staff-taught categories are checked next — their office wording wins. */
     var customHit=matchCustomCat(low, name, month);
-    if(customHit) return { subject:customHit.subject, amount:amount, purpose:customHit.purpose, detail:customHit.detail, cat:customHit.name+" — apni category" };
+    if(customHit) return { purpose:"bills", subject:fullSubject(customHit.subject,amount,subjectMonthPhrase), subjectBase:customHit.subject, subjectMonth:subjectMonthPhrase, amount:amount, purposeText:customHit.purpose, detail:customHit.detail, cat:customHit.name+" — apni category" };
 
     /* QUOTATION sheet: "Quotation stationery Faizan 69142, National 73371, Saad 92475"
        — vendor rows, the lowest is selected for approval automatically. */
@@ -1053,8 +1849,9 @@
         var qNeed = qItem==="stationery items"
           ? "Miscellaneous stationery items are required for the smooth functioning of the college. Quotations received from the following vendors are as under for approval, as per the attached quotation lists."
           : "Quotations have been received from the following vendors for the purchase of "+qItem+", as per the attached quotation lists. Details are as under:";
-        return { type:"quotation", items:qItems, quoteItem:qItem, amount:qLow.amount,
-          subject:"Quotation for "+titleCase(qItem), purpose:qNeed, detail:"", cat:"Quotation Approval" };
+        return { type:"quotation", purpose:"quotation", items:qItems, quoteItem:qItem, amount:qLow.amount,
+          subject:"Quotation for "+titleCase(qItem)+" — Lowest Quotation: "+qLow.name+" Rs. "+fmtAmt(qLow.amount)+"/-",
+          subjectBase:"", subjectMonth:"", purposeText:qNeed, detail:"", cat:"Quotation Approval" };
       }
     }
 
@@ -1062,7 +1859,7 @@
        amount — one sheet, Details table, TOTAL is the sum (real Sheet 30/2026 style). */
     var workC=work.replace(/(\d),(\d)/g,"$1$2").replace(/(\d),(\d)/g,"$1$2");
     var segParts = workC.indexOf("+")>=0 ? workC.split("+") : (workC.indexOf(",")>=0 ? workC.split(",") : null);
-    if(segParts && segParts.length>=2){
+    if(segParts && segParts.length>=2 && !/\bloan\b|qarz|advance/.test(low)){
       var mItems=[], mi, mOk=true;
       for(mi=0;mi<segParts.length;mi++){
         var ms=parseItemSegment(segParts[mi]);
@@ -1071,8 +1868,10 @@
       }
       if(mOk && mItems.length>=2){
         var mTotal=mItems.reduce(function(s2,it){ return s2+it.amount; },0);
-        return { type:"details", items:mItems, amount:mTotal, subject:"Payment of Bills",
-          purpose:"Payment of bills"+monthPhrase, detail:"", cat:"Details Table — kai items" };
+        var dMonth=subjectMonthPhrase || (" for the Month of "+MONTHS_FULL[new Date().getMonth()]+" "+new Date().getFullYear());
+        return { type:"details", purpose:"bills", items:mItems, amount:mTotal,
+          subject:fullSubject("Payment of Bills",mTotal,dMonth), subjectBase:"Payment of Bills", subjectMonth:dMonth,
+          purposeText:"Payment of bills"+monthPhrase, detail:"", cat:"Details Table — kai items" };
       }
     }
 
@@ -1089,14 +1888,21 @@
     else if(/inspection|affiliation|pharmacy council/.test(low)){ cat="Inspection / Affiliation Charges"; purpose="payment of Inspection / Affiliation Charges"+(hasAust?" to AUST":(/pharmacy council/.test(low)?" to Pharmacy Council":"")); }
     else if(/external examiner|invigil|paper setter|examiner/.test(low)){ cat="External Examiner / Invigilation Duty"; purpose="payment of External Examiner / Invigilation Duty Charges"+(name?" to "+name:""); }
     else if(/lpg|cylinder/.test(low)){ cat="LPG Cylinder"; purpose="LPG Cylinder"; }
-    else if(/\bloan\b|qarz/.test(low)){ cat="Loan"; subject="Loan"; purpose="LOAN"+(name?" FOR "+name.toUpperCase():""); }
-    else if(/advance/.test(low) && /(salary|tankhwah|tankha)/.test(low)){
-      cat="Advance Salary"; subject="Advance Salary";
-      var p=raw;
-      if(wa) p=p.replace(wa.text," ");
-      else if(amount) p=p.replace(String(amount)," ").replace(amount.toLocaleString("en-US")," ");
-      p=p.replace(/\brs\.?\b/gi," ").replace(/\s+/g," ").replace(/[\s,;.]+$/,"").trim();
-      purpose=p||"Advance salary";
+    else if(/\bloan\b|qarz/.test(low)){
+      var lp=extractPerson(raw);
+      var lMonths=extractMonths(raw);
+      var lComp=composeGrantText("loan",amount,lp,lMonths);
+      return { purpose:"loan", applicant:lp, loanMonths:lMonths, amount:amount,
+        subject:lComp.subject, subjectBase:"", subjectMonth:"",
+        purposeText:"Personal loan against salary", detail:"", cat:"Personal Loan Against Salary" };
+    }
+    else if(/advance/.test(low)){
+      var ap=extractPerson(raw);
+      var aMonths=extractMonths(raw);
+      var aComp=composeGrantText("advance",amount,ap,aMonths);
+      return { purpose:"advance", applicant:ap, loanMonths:aMonths, amount:amount,
+        subject:aComp.subject, subjectBase:"", subjectMonth:"",
+        purposeText:/(salary|tankhwah|tankha)/.test(low)?"Advance salary":"Advance", detail:"", cat:"Advance" };
     }
     else if(/(salary|tankhwah|tankha)/.test(low)){ cat="Monthly Salary"; purpose="payment of Salary"+monthPhrase; }
     else if(/(bijli|electric|gas|pani|water|telephone|phone|internet|ptcl|utilit|flash)/.test(low) && (/bill/.test(low) || /bijli|utilit|flash/.test(low))){
@@ -1167,7 +1973,15 @@
     }
     else if(/library|\bbooks?\b/.test(low)){ cat="Library Books"; purpose="purchase of Library Books"; }
     else if(/\bbank\b/.test(low)){ cat="Bank Charges"; purpose="Bank Charges"; }
-    else if(/refund/.test(low)){ cat="Fee Refund to Student"; purpose=name?("Refund of Fee to "+name):"Fee Refund to Student"; }
+    else if(/refund/.test(low)){
+      cat="Fee Refund to Student";
+      var rp=extractPerson(raw);
+      var rTo=rp.name?(" to "+personText(rp.title,rp.name,"")):"";
+      return { purpose:"other", applicant:rp, amount:amount,
+        subject:"Refund of Fee of Rs. "+fmtAmt(amount)+"/-"+rTo, subjectBase:"", subjectMonth:"",
+        purposeText:rp.name?("Refund of Fee to "+rp.name):"Fee Refund to Student",
+        detail:"for the refund of fee"+(rp.name?" to "+personText(rp.title,rp.name,""):" to the student"), cat:cat };
+    }
     else if(/routine|roz marra|misc|daily expenses/.test(low)){ cat="Routine Expenses"; purpose="Routine Expenses"; }
     else if(/purchase|kharid/.test(low) && name){ cat="Purchase"; purpose="purchase of "+titleCase(name); }
     else {
@@ -1238,7 +2052,7 @@
       case "Fee Refund to Student": detail="for the refund of fee"+(nameT?" to "+nameT:" to the student"); break;
       case "Routine Expenses": detail="for routine office expenses"; break;
       case "Purchase": detail="for the purchase of "+titleCase(name); break;
-      default: detail=fallbackDetail||"for the above-mentioned expenses"; break;
+      default: detail=fallbackDetail||"for the expenses stated above"; break;
     }
     if(detailOverride) detail=detailOverride;
 
@@ -1246,7 +2060,9 @@
        purpose — e.g. Salary → "Payment of Salary", Electricity Bill →
        "Payment of Electricity Bill", Building Rent → "Payment of Building Rent". */
     if(subject==="Payment of Bill" && !subjectLocked) subject=subjectFromPurpose(purpose);
-    return { subject:subject, amount:amount, purpose:purpose, detail:detail, cat:cat };
+    var baseSubject=subject;
+    subject=fullSubject(baseSubject,amount,subjectMonthPhrase);
+    return { purpose:(cat==="Aapki line se tayyar"?"other":"bills"), subject:subject, subjectBase:baseSubject, subjectMonth:subjectMonthPhrase, amount:amount, purposeText:purpose, detail:detail, cat:cat };
   }
 
   function applyAuto(){
@@ -1263,13 +2079,36 @@
       setSheetType("normal",true);
       autoDetail=r.detail||"";
     }
+    sheetPurpose=r.purpose||"bills";
+    $("fPurposeType").value=sheetPurpose;
+    var app=r.applicant||{title:"",name:"",designation:""};
+    $("fAppTitle").value=app.title||""; $("fAppName").value=app.name||""; $("fAppDesig").value=app.designation||"";
+    $("fLoanMonths").value=(r.loanMonths==null?"":r.loanMonths);
+    $("fCurSalary").value=(r.currentSalary==null?"":r.currentSalary);
+    $("fIncAmount").value=(r.incrementAmount==null?"":r.incrementAmount);
+    $("fNewSalary").value=(r.newSalary==null?"":r.newSalary);
+    $("fEffMonth").value=r.effectiveMonth||"";
+    $("fNewDesig").value=r.newDesignation||"";
+    $("fServiceYears").value=(r.serviceYears==null?"":r.serviceYears);
+    $("fLastIncrement").value=(r.lastIncrementYears==null?"":r.lastIncrementYears);
+    $("fAppDate").value=r.applicationDate||"";
+    $("fIncAnnual").checked=(r.annualIncrement!==false);
+    updatePurposeBoxes();
+    subjectBase=r.subjectBase||""; subjectMonth=r.subjectMonth||""; subjectAuto=true;
+    loadedDetailPoints=null; loadedDeduction=null;
     $("fSubject").value=r.subject;
-    if(r.amount) $("fAmount").value=r.amount;
-    $("fPurpose").value=r.purpose;
+    $("fAmount").value=r.amount||"";
+    $("fPurpose").value=r.purposeText||"";
     point1Manual=false; point2Manual=false; refreshAutoPoints(true); renderAll();
     var res=$("autoResult"); res.style.display="";
-    res.innerHTML="✓ <b>Sheet tayyar ho gayi</b> — Category: <b>"+esc(r.cat)+"</b>"
-      +(r.amount?" • Amount: <b>Rs. "+r.amount+"/-</b>":" • <b>Amount nahi mila</b> — neechay Amount wale khane mein khud likh dein")
+    var nameWarn=(isPersonPurpose(sheetPurpose) && !val("fAppName"))
+      ? "<br><b>Naam nahi mila</b> — jis ke liye sheet hai us ka asal naam neechay <b>Naam</b> wale khane mein likhein, baghair naam ke sheet save nahi hogi."
+      : "";
+    var incWarn=(sheetPurpose==="increment" && !val("fIncAmount"))
+      ? "<br><b>Increment ki raqam nahi mili</b> — chaaho to neechay <b>Increment ki Raqam</b> bhar dein, warna sheet <b>reasonable increment</b> ki approval ke liye banegi, koi raqam khud nahi ghusayi jayegi."
+      : "";
+    res.innerHTML="✓ <b>Sheet tayyar ho gayi</b> — Category: <b>"+esc(r.cat)+"</b>"+nameWarn+incWarn
+      +(r.amount?" • Amount: <b>Rs. "+fmtAmt(r.amount)+"/-</b>":(sheetPurpose==="promotion"?"":" • <b>Amount nahi mila</b> — neechay Amount wale khane mein khud likh dein"))
       +" • Subject: <b>"+esc(r.subject)+"</b><br>Neechay form aur preview check kar lein — koi cheez badalni ho to wahi se badal kar <b>Save</b> ya <b>Print</b> kar lein.";
     showToast("Auto Mode: sheet ban gayi ✓ — neechay check karke Save ya Print kar lein.","good");
   }
@@ -1338,6 +2177,9 @@
   }
   $("fSheetType").addEventListener("change",function(){
     setSheetType(this.value,false);
+    if(this.value==="quotation"){ sheetPurpose="quotation"; $("fPurposeType").value="quotation"; subjectAuto=true; }
+    else if(sheetPurpose==="quotation"){ sheetPurpose="bills"; $("fPurposeType").value="bills"; }
+    loadedDetailPoints=null; loadedDeduction=null;
     point1Manual=false; point2Manual=false; refreshAutoPoints(true); renderAll();
   });
   $("btnAddItem").addEventListener("click",function(){
@@ -1349,8 +2191,8 @@
 
   /* Category + example chips (each category listed once — no duplicates) */
   (function(){
-    var CATS=["Loan","Advance Salary","Monthly Salary","Utilities Bills — Bijli / Gas / Pani / Telephone / PTCL / Internet / Flash Fiber","Milk Shop","Newspapers Bill","Building Rent","Speaker Rent","Petty Cash","Guest Expenses","Stationery — College / Exam","Lab Material for Experiments","Exam Fee — AUST","Renewal Fee","Registration Fee","Inspection / Affiliation Charges","External Examiner / Invigilation Duty","Advertisement / Ads Bill","Gifts & Donations","Fuel Charges","Maintenance","Fares — Travel","Travelling Expenses","Transport Charges","Kitchen Expenses","LPG Cylinder","Printing & Photocopy","Courier / Postage — Daewoo Cargo","Furniture Purchase","Computer / IT Equipment","Office Equipment","Cleaning Expenses","Security Charges","Event / Function Expenses","Library Books","Bank Charges","Income Tax Return","Fee Refund to Student","Routine Expenses","Details Table — kai items ek sheet","Quotation Approval — sab se kam vendor"];
-    var EX=["LOAN 10000 SHAHZAD KARAMAT","Advance salary MD Mehmood Sheikh Nov 26, 50000","Electricity bill 45000 November","Milk shop 30000 November","Building rent 150000 November","Exam stationery 20000","Petty cash 20000","Bijli ka bill 50 hazar","Guest expenses 8000","AUST exam fee 200000","Doodh walay ko 30000 denay hain","Salary 850000 November","Daily milk 16780 + LPG cylinder 8500 + speaker rent 1500 + stationery 5000","Quotation stationery Faizan 69142, National 73371, Saad 92475","Income tax return 2025/2026 150000","Flash Fiber bill 12000 November","Travelling expenses Abbottabad to Rawalpindi for collection of Lab Equipment 4500"];
+    var CATS=["Loan","Advance Salary","Annual Increment","Salary Revision","Promotion","Monthly Salary","Utilities Bills — Bijli / Gas / Pani / Telephone / PTCL / Internet / Flash Fiber","Milk Shop","Newspapers Bill","Building Rent","Speaker Rent","Petty Cash","Guest Expenses","Stationery — College / Exam","Lab Material for Experiments","Exam Fee — AUST","Renewal Fee","Registration Fee","Inspection / Affiliation Charges","External Examiner / Invigilation Duty","Advertisement / Ads Bill","Gifts & Donations","Fuel Charges","Maintenance","Fares — Travel","Travelling Expenses","Transport Charges","Kitchen Expenses","LPG Cylinder","Printing & Photocopy","Courier / Postage — Daewoo Cargo","Furniture Purchase","Computer / IT Equipment","Office Equipment","Cleaning Expenses","Security Charges","Event / Function Expenses","Library Books","Bank Charges","Income Tax Return","Fee Refund to Student","Routine Expenses","Details Table — kai items ek sheet","Quotation Approval — sab se kam vendor"];
+    var EX=["Loan Mr. Talha Islam Director Finance 50000","Annual increment Ali Akhtar Students Affairs Incharge current salary 60000 increment 5000 January 2027","Tankhwah mein izafa Ali Akhtar 5 hazar","LOAN 10000 SHAHZAD KARAMAT","Advance salary MD Mehmood Sheikh Nov 26, 50000","Electricity bill 45000 November","Milk shop 30000 November","Building rent 150000 November","Exam stationery 20000","Petty cash 20000","Bijli ka bill 50 hazar","Guest expenses 8000","AUST exam fee 200000","Doodh walay ko 30000 denay hain","Salary 850000 November","Daily milk 16780 + LPG cylinder 8500 + speaker rent 1500 + stationery 5000","Quotation stationery Faizan 69142, National 73371, Saad 92475","Income tax return 2025/2026 150000","Flash Fiber bill 12000 November","Travelling expenses Abbottabad to Rawalpindi for collection of Lab Equipment 4500"];
     var cc=$("catChips"), html="", i;
     for(i=0;i<CATS.length;i++) html+='<span class="chip">'+esc(CATS[i])+'</span>';
     cc.innerHTML=html;
@@ -1467,13 +2309,38 @@
       prepName: val("fPrepName"), prepTitle: val("fPrepTitle"), apprTitle: val("fApprTitle"), apprName: val("fApprName"),
       showChief: $("fShowChief").checked, chiefName: val("fChiefName"), chiefTitle: val("fChiefTitle"),
       sheetType: sheetType, items: cleanItems(), quoteItem: quoteItem,
+      purposeType: sheetPurpose, applicant: applicantFromForm(),
+      loanMonths: val("fLoanMonths")===""?null:parseInt(val("fLoanMonths"),10),
+      currentSalary: val("fCurSalary"), incrementAmount: val("fIncAmount"),
+      newSalary: val("fNewSalary"), effectiveMonth: val("fEffMonth"),
+      newDesignation: val("fNewDesig"), annualIncrement: $("fIncAnnual").checked,
+      serviceYears: val("fServiceYears"), lastIncrementYears: val("fLastIncrement"),
+      applicationDate: val("fAppDate"),
+      detailPoints: currentDetailPoints(), deductionLine: currentDeductionLine(),
       sigPrep: state.sigPrep, sigAppr: state.sigAppr,
       savedAt: new Date().toISOString()
     };
   }
   function saveSheet(){
+    if(isPersonPurpose(sheetPurpose) && !cleanApplicantName(val("fAppName"))){
+      showToast("Jis ke liye sheet hai us ka asal Naam lazmi likhein — baghair naam ke sheet nahi banti.","warn");
+      $("fAppName").focus(); return;
+    }
+    /* Increment amount may be left blank: the sheet then requests a
+       reasonable increment for approval, with no invented amount. */
+    if(sheetPurpose==="revision" && !(parseFloat(val("fNewSalary"))>0)){
+      showToast("Nayi (Revised) Salary lazmi likhein — baghair us ke revision sheet nahi banti.","warn");
+      $("fNewSalary").focus(); return;
+    }
+    if(sheetPurpose==="promotion" && !val("fNewDesig")){
+      showToast("Naya Ohda (New Designation) lazmi likhein — baghair us ke promotion sheet nahi banti.","warn");
+      $("fNewDesig").focus(); return;
+    }
+    if(sheetPurpose==="quotation" && cleanItems().filter(function(it){ return it.amount>0; }).length<2){
+      showToast("Quotation sheet ke liye kam az kam 2 vendors ki quotations lazmi hain.","warn"); return;
+    }
     if(!val("fSubject")){ showToast("Pehle Subject likhein — masalan “Payment of Bill”.","warn"); $("fSubject").focus(); return; }
-    if(!val("fAmount")){ showToast("Amount (Rs.) likhein, taake points khud ban jayein.","warn"); $("fAmount").focus(); return; }
+    if(!val("fAmount") && sheetPurpose!=="promotion" && sheetPurpose!=="increment"){ showToast("Amount (Rs.) likhein, taake points khud ban jayein.","warn"); $("fAmount").focus(); return; }
     var rec=currentRecord();
     /* Duplicate protection: a sheet number can be used only once, and the same
        subject+amount+date sheet is never saved twice. */
@@ -1519,6 +2386,20 @@
     $("fChiefName").value=r.chiefName||"Usman Fareed"; $("fChiefTitle").value=r.chiefTitle||"Chief Accountant";
     sheetItems=Array.isArray(r.items)? r.items.map(function(it){ return { name:it.name||"", amount:it.amount||"", note:it.note||"" }; }) : [];
     quoteItem=r.quoteItem||"";
+    sheetPurpose=r.purposeType||"bills";
+    $("fPurposeType").value=sheetPurpose;
+    var rapp=r.applicant||{title:"",name:"",designation:""};
+    $("fAppTitle").value=cleanApplicantName(rapp.name)?(rapp.title||""):""; $("fAppName").value=cleanApplicantName(rapp.name); $("fAppDesig").value=rapp.designation||"";
+    $("fLoanMonths").value=(r.loanMonths==null?"":r.loanMonths);
+    $("fCurSalary").value=r.currentSalary||""; $("fIncAmount").value=r.incrementAmount||"";
+    $("fNewSalary").value=r.newSalary||""; $("fEffMonth").value=r.effectiveMonth||"";
+    $("fNewDesig").value=r.newDesignation||""; $("fIncAnnual").checked=(r.annualIncrement!==false);
+    $("fServiceYears").value=r.serviceYears||""; $("fLastIncrement").value=r.lastIncrementYears||"";
+    $("fAppDate").value=r.applicationDate||"";
+    updatePurposeBoxes();
+    subjectAuto=false; subjectBase=""; subjectMonth="";
+    loadedDetailPoints=Array.isArray(r.detailPoints)?r.detailPoints:[];
+    loadedDeduction=(typeof r.deductionLine==="string")?r.deductionLine:"";
     setSheetType(r.sheetType||"normal", true);
     state.sigPrep=r.sigPrep||""; state.sigAppr=r.sigAppr||"";
     if(state.sigPrep) showSig("Prep",state.sigPrep); else clearSigUI("Prep");
@@ -1541,6 +2422,13 @@
     if(cy>state.curYear){ state.curYear=cy; }
     $("fDate").value=todayISO();
     $("fSubject").value="Payment of Bill"; $("fAmount").value=""; $("fPurpose").value=""; $("fPoint3").value="";
+    sheetPurpose="bills"; $("fPurposeType").value="bills";
+    $("fAppTitle").value=""; $("fAppName").value=""; $("fAppDesig").value=""; $("fLoanMonths").value="";
+    $("fCurSalary").value=""; $("fIncAmount").value=""; $("fNewSalary").value="";
+    $("fEffMonth").value=""; $("fNewDesig").value=""; $("fIncAnnual").checked=true;
+    $("fServiceYears").value=""; $("fLastIncrement").value=""; $("fAppDate").value="";
+    updatePurposeBoxes();
+    subjectAuto=false; subjectBase=""; subjectMonth=""; loadedDetailPoints=null; loadedDeduction=null;
     sheetItems=[]; quoteItem=""; setSheetType("normal",true);
     autoDetail=""; point1Manual=false; point2Manual=false; refreshAutoPoints(true);
     saveEverywhere(); renderAll(); window.scrollTo({top:0,behavior:"smooth"});
@@ -1599,6 +2487,100 @@
     this.value="";
   });
 
+  /* ---------- Auto-update UI ---------- */
+  var updateDismissedVersion="";
+  function renderUpdateState(st){
+    if(!st) return;
+    var statusEl=$("updateStatus"), banner=$("updateBanner");
+    var title=$("updateBannerTitle"), msg=$("updateBannerMsg");
+    var btnCheck=$("btnCheckUpdate"), btnDownload=$("btnDownloadUpdate");
+    var btnInstall=$("btnInstallUpdate"), btnLater=$("btnLaterUpdate");
+    var progress=$("updateProgress"), bar=$("updateProgressBar");
+    if(st.currentVersion) $("appVersion").textContent="Version "+st.currentVersion;
+    statusEl.textContent="🔄 Auto-update: "+(st.message||"");
+    btnCheck.disabled=(st.status==="checking"||st.status==="downloading"||st.status==="installing");
+    btnDownload.disabled=(st.status==="downloading"||st.status==="installing");
+    btnInstall.disabled=(st.status==="installing");
+
+    var showBanner=(st.status==="available"||st.status==="downloading"||st.status==="downloaded"||st.status==="installing")
+      && !(st.status==="available" && updateDismissedVersion && updateDismissedVersion===st.availableVersion);
+    banner.className="update-banner no-print"+(showBanner?" show":"");
+    btnDownload.style.display=(st.status==="available"||st.status==="downloading")?"":"none";
+    btnInstall.style.display=(st.status==="downloaded"||st.status==="installing")?"":"none";
+    btnLater.style.display=(st.status==="installing")?"none":"";
+    progress.style.display=(st.status==="downloading"||st.status==="downloaded")?"":"none";
+    bar.style.width=(typeof st.percent==="number"?st.percent:0)+"%";
+
+    if(st.status==="available"){
+      title.textContent="🔄 Naya version v"+(st.availableVersion||"")+" available hai";
+      msg.textContent="Update download karne ke liye button dabayein. Aapki sheets, “Minute Sheets” folder aur settings bilkul mehfooz rahenge.";
+      btnDownload.textContent="⬇ Update download karo";
+    }else if(st.status==="downloading"){
+      title.textContent="⬇ Update download ho raha hai"+(typeof st.percent==="number"?" — "+st.percent+"%":"");
+      msg.textContent="Download mukammal honay par install ka button nazar ayega. Tab tak sheet ka kaam jaari rakh sakte hain.";
+      btnDownload.textContent="Download ho raha hai…";
+    }else if(st.status==="downloaded"){
+      title.textContent="✅ Update v"+(st.availableVersion||"")+" tayyar hai";
+      msg.textContent="“Install karo aur restart” dabayein — software band hokar naya version khud khul jayega. Database aur settings mehfooz rahenge.";
+    }else if(st.status==="installing"){
+      title.textContent="↻ Update install ho raha hai";
+      msg.textContent="Software khud restart ho jayegi, thodi dair intezar karein.";
+    }
+  }
+  function initUpdateUI(){
+    if(!EA || !EA.checkForUpdates){
+      $("updateStatus").textContent="🔄 Auto-update: installed Windows version mein naya version khud check hoga.";
+      $("btnCheckUpdate").addEventListener("click",function(){
+        showToast("Auto-update installed Windows version mein chalega — ye browser/preview copy hai.","warn");
+      });
+      return;
+    }
+    if(EA.getAppVersion){
+      EA.getAppVersion().then(function(v){
+        if(v) $("appVersion").textContent="Version "+v;
+      }).catch(function(){});
+    }
+    if(EA.onUpdateStatus) EA.onUpdateStatus(renderUpdateState);
+    if(EA.getUpdateState){
+      EA.getUpdateState().then(renderUpdateState).catch(function(){});
+    }
+    $("btnCheckUpdate").addEventListener("click",function(){
+      updateDismissedVersion="";
+      $("updateStatus").textContent="🔄 Auto-update: naya version check ho raha hai…";
+      EA.checkForUpdates().then(function(st){
+        renderUpdateState(st);
+        if(st && st.status==="not-available") showToast(st.message,"good");
+        else if(st && st.status==="error") showToast(st.message,"warn");
+        else if(st && st.status==="unsupported") showToast(st.message,"warn");
+      }).catch(function(){
+        showToast("Update check nahi ho saka — internet check karke dobara try karein.","warn");
+      });
+    });
+    $("btnDownloadUpdate").addEventListener("click",function(){
+      EA.downloadUpdate().then(renderUpdateState).catch(function(){
+        showToast("Update download nahi ho saka — internet check karke dobara try karein.","warn");
+      });
+    });
+    $("btnInstallUpdate").addEventListener("click",function(){
+      persistLocal();
+      EA.installUpdate().then(function(ok){
+        if(!ok) showToast("Update abhi tayyar nahi hai — pehle download mukammal honay dein.","warn");
+      }).catch(function(){
+        showToast("Update install start nahi ho saka — software dobara khol kar try karein.","warn");
+      });
+    });
+    $("btnLaterUpdate").addEventListener("click",function(){
+      if(EA.getUpdateState){
+        EA.getUpdateState().then(function(st){
+          if(st && st.availableVersion) updateDismissedVersion=st.availableVersion;
+          $("updateBanner").className="update-banner no-print";
+        }).catch(function(){ $("updateBanner").className="update-banner no-print"; });
+      }else{
+        $("updateBanner").className="update-banner no-print";
+      }
+    });
+  }
+
   /* ---------- Events ---------- */
   ["fInstitute","fSubject","fPoint3","fPrepName","fPrepTitle","fApprTitle","fApprName","fChiefName","fChiefTitle","fDate"].forEach(function(id){
     $(id).addEventListener("input",renderAll); $(id).addEventListener("change",renderAll);
@@ -1613,14 +2595,41 @@
      typed by hand is never overwritten by point auto-fill; only running Auto
      Mode again (or New Sheet / opening a saved sheet) replaces it. */
   $("fSubject").addEventListener("input",function(){
+    subjectAuto=false; loadedDetailPoints=null; loadedDeduction=null;
     $("pSubject").textContent=this.value.trim()||"—";
+  });
+  $("fPurposeType").addEventListener("change",function(){
+    sheetPurpose=this.value;
+    updatePurposeBoxes();
+    if(sheetPurpose==="quotation") setSheetType("quotation",false);
+    else if(sheetType==="quotation") setSheetType("normal",true);
+    subjectAuto=(sheetPurpose!=="other");
+    if(sheetPurpose==="bills" && !subjectBase){ subjectBase=subjectFromPurpose(val("fPurpose")); subjectMonth=sheetMonthPhrase(); }
+    loadedDetailPoints=null; loadedDeduction=null;
+    point1Manual=false; point2Manual=false; refreshAutoPoints(true); renderAll();
+  });
+  ["fAppTitle","fAppName","fAppDesig","fLoanMonths","fCurSalary","fIncAmount","fNewSalary","fEffMonth","fNewDesig","fIncAnnual","fServiceYears","fLastIncrement","fAppDate"].forEach(function(id){
+    $(id).addEventListener("input",function(){
+      subjectAuto=true; loadedDetailPoints=null; loadedDeduction=null;
+      updatePurposeBoxes();
+      point1Manual=false; point2Manual=false; refreshAutoPoints(false); renderAll();
+    });
+    $(id).addEventListener("change",function(){
+      subjectAuto=true; loadedDetailPoints=null; loadedDeduction=null;
+      updatePurposeBoxes();
+      point1Manual=false; point2Manual=false; refreshAutoPoints(false); renderAll();
+    });
   });
   $("fSubject").addEventListener("change",function(){
     $("pSubject").textContent=this.value.trim()||"—";
   });
   $("fDate").addEventListener("change",renderAll);
-  $("fAmount").addEventListener("input",function(){ refreshAutoPoints(false); renderAll(); });
-  $("fPurpose").addEventListener("input",function(){ autoDetail=""; refreshAutoPoints(false); renderAll(); });
+  $("fAmount").addEventListener("input",function(){
+    if(sheetPurpose==="increment") $("fIncAmount").value=this.value;
+    if(sheetPurpose==="revision"||sheetPurpose==="promotion") $("fNewSalary").value=this.value;
+    loadedDetailPoints=null; loadedDeduction=null; refreshAutoPoints(false); renderAll();
+  });
+  $("fPurpose").addEventListener("input",function(){ autoDetail=""; loadedDetailPoints=null; loadedDeduction=null; if(sheetPurpose==="bills" && subjectAuto){ subjectBase=subjectFromPurpose(val("fPurpose")); subjectMonth=sheetMonthPhrase(); } refreshAutoPoints(false); renderAll(); });
   $("fPoint1").addEventListener("input",function(){ point1Manual=true; renderAll(); });
   $("fPoint2").addEventListener("input",function(){ point2Manual=true; renderAll(); });
   $("btnAutoPoints").addEventListener("click",function(){ point1Manual=false; point2Manual=false; refreshAutoPoints(true); renderAll(); showToast("Points Amount/Purpose se dobara likh diye gaye.","good"); });
@@ -1652,15 +2661,26 @@
   bumpCurrentIfNeeded();
   // Prefill with the sample's next-sheet example so staff sees how it works
   if(!state.history.length && !val("fAmount")){
-    $("fAmount").value="50000"; $("fPurpose").value="Advance salary MD Mehmood sheikh Nov 26";
+    $("fAmount").value="50000"; $("fPurpose").value="Advance salary";
+    sheetPurpose="advance"; $("fPurposeType").value="advance";
+    $("fAppName").value="Mehmood Sheikh"; $("fAppDesig").value="Managing Director";
+    updatePurposeBoxes(); subjectAuto=true;
   }
   refreshAutoPoints(true);
   renderAll();
   renderCustomCats();
   setDbBarFallback();
+  initUpdateUI();
   if(!EA && !window.showDirectoryPicker){
     $("dbHelp").innerHTML+=" <b>Note:</b> Folder select karne wali window sirf computer ke <b>Chrome/Edge</b> mein khulti hai — is preview ke andar button dabane par neechay wajah aur hal likh kar nazar aayega.";
   }
+  window.__MSM__={ parseAutoLine:parseAutoLine, composeGrantText:composeGrantText,
+    composeIncrementText:composeIncrementText, composeRevisionText:composeRevisionText,
+    composePromotionText:composePromotionText, composePoint1:composePoint1, composePoint2:composePoint2,
+    parseNonPaymentLine:parseNonPaymentLine, findAmounts:findAmounts,
+    amountInWords:amountInWords, fmtAmt:fmtAmt, fullSubject:fullSubject,
+    extractPerson:extractPerson, extractMonths:extractMonths, deductionCalc:deductionCalc,
+    isReservedNameWord:isReservedNameWord, cleanApplicantName:cleanApplicantName };
   if(EA){
     EA.status().then(function(st){
       if(st && st.root){ connectNative(st.root); }
