@@ -2,7 +2,7 @@
 
 A Windows desktop software for making **Minute Sheets** (payment approval sheets) for a college office — in the exact format used by PIPS, Abbottabad.
 
-![Version](https://img.shields.io/badge/version-1.3.1-blue) ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey) ![Built with](https://img.shields.io/badge/built%20with-Electron-47848F)
+![Version](https://img.shields.io/badge/version-1.3.2-blue) ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey) ![Built with](https://img.shields.io/badge/built%20with-Electron-47848F)
 
 ## Features
 
@@ -24,7 +24,7 @@ A Windows desktop software for making **Minute Sheets** (payment approval sheets
 
 ## Install (Windows)
 
-1. Download `Minute-Sheet-Maker-Setup-1.3.1.exe` from the latest GitHub Release.
+1. Download `Minute-Sheet-Maker-Setup-1.3.2.exe` from the latest GitHub Release.
 2. Close any old Minute Sheet Maker window, then run the Setup and choose the install location/disk you prefer (default: your user Programs folder, no admin rights needed).
 3. Open **Minute Sheet Maker** from the Desktop shortcut or Start Menu.
 4. On first use, select your **Database Location** (the disk/folder where the "Minute Sheets" data folder should live). If you already used an older version, select the same folder as before — all saved sheets stay.

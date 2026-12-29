@@ -12,7 +12,7 @@ Unicode true
 ;   user) and settings (%APPDATA% userData) are outside $INSTDIR and
 ;   are never touched by install, update or uninstall.
 !define APP_NAME "Minute Sheet Maker"
-!define APP_VERSION "1.3.1"
+!define APP_VERSION "1.3.2"
 !define APP_EXE "Minute Sheet Maker.exe"
 !define APP_PUBLISHER "PIPS Abbottabad"
 
@@ -23,7 +23,7 @@ InstallDirRegKey HKCU "Software\${APP_NAME}" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 BrandingText "${APP_NAME} ${APP_VERSION}"
-VIProductVersion "1.3.1.0"
+VIProductVersion "1.3.2.0"
 VIAddVersionKey "ProductName" "${APP_NAME}"
 VIAddVersionKey "CompanyName" "${APP_PUBLISHER}"
 VIAddVersionKey "FileDescription" "${APP_NAME} Setup"
