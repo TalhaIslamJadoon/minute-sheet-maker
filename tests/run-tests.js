@@ -3,7 +3,7 @@
  * Minute Sheet Maker regression tests (Node only, no Python).
  * Run: npm test
  *
- * 1) Core sheet tests: 41 assertions over Auto/Manual composition,
+ * 1) Core sheet tests: 42 assertions over Auto/Manual composition,
  *    reserved-name guard, amount words/grouping, details/quotation.
  * 2) Category matrix: 46 Auto Mode lines across every category/type.
  * 3) Updater state machine with a fake electron-updater:
@@ -120,7 +120,7 @@ function assertEnglishSheet(result, label) {
     label + ' must never invent Mr. Against etc: ' + text);
 }
 
-/* ---------- 1) Core tests (exactly 41) ---------- */
+/* ---------- 1) Core tests (exactly 42) ---------- */
 const core = [];
 function test(name, fn) { core.push({ name, fn }); }
 
@@ -209,6 +209,18 @@ test('details table total is the sum (real Sheet 30 style)', () => {
   const r = parse('Daily milk 16780 + LPG cylinder 8500 + speaker rent 1500 + stationery 5000');
   assert.equal(r.type, 'details');
   assert.equal(r.amount, 31780);
+});
+test('details rows lettered a b c, spelling corrected, subject names bills', () => {
+  // Talha 29 Dec 2026: table mein 1, 2 na ho — a, b, c honi chahiye.
+  const html = fs.readFileSync(path.join(ROOT, 'app', 'index.html'), 'utf8');
+  assert.match(html, /String\.fromCharCode\(97\+/);
+  assert.doesNotMatch(html, /class="sno">'\+\\(i\+1\\)/);
+  const r = parse('Stationary 10000 + CCTV camera installition 13670');
+  assert.equal(r.type, 'details');
+  assert.equal(r.amount, 23670);
+  assert.equal(r.items[0].name, 'Stationery');
+  assert.equal(r.items[1].name, 'CCTV Camera Installation');
+  assert.match(r.subject, /Stationery and CCTV Camera Installation/);
 });
 test('quotation selects lowest vendor, never the sum', () => {
   const r = parse('Quotation stationery Faizan 69142, National 73371, Saad 92475');
@@ -302,9 +314,9 @@ test('app HTML keeps credit, update button and single-page print CSS', () => {
   assert.ok(html.includes('Update check karo'));
   assert.ok(html.includes('@page{ size:A4; margin:0; }'));
 });
-test('package is v1.3.1 with GitHub publish config and updater dependency', () => {
+test('package is v1.3.2 with GitHub publish config and updater dependency', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.3.1');
+  assert.equal(pkg.version, '1.3.2');
   assert.ok(pkg.dependencies['electron-updater']);
   assert.equal(pkg.build.publish[0].provider, 'github');
   assert.equal(pkg.build.publish[0].owner, 'TalhaIslamJadoon');
@@ -313,7 +325,7 @@ test('package is v1.3.1 with GitHub publish config and updater dependency', () =
 });
 test('installer is silent-update friendly and never touches database/settings', () => {
   const nsi = fs.readFileSync(path.join(ROOT, 'installer.nsi'), 'utf8');
-  for (const needle of ['--updated', '--force-run', 'SetSilent silent', '1.3.1',
+  for (const needle of ['--updated', '--force-run', 'SetSilent silent', '1.3.2',
     '$LOCALAPPDATA\\Programs', 'CreateShortcut', 'WriteUninstaller']) {
     assert.ok(nsi.includes(needle), 'installer missing: ' + needle);
   }
@@ -321,7 +333,7 @@ test('installer is silent-update friendly and never touches database/settings', 
     'installer must not delete database/settings');
 });
 
-assert.equal(core.length, 41, 'core test count must stay 41, got ' + core.length);
+assert.equal(core.length, 42, 'core test count must stay 42, got ' + core.length);
 
 /* ---------- 2) Category matrix (exactly 46 Auto lines) ---------- */
 const matrix = [
@@ -379,6 +391,35 @@ assert.equal(matrix.length, 46, 'category matrix must stay 46, got ' + matrix.le
  * words, new salary, effective date. The generic "sum of Rs" line is
  * only for payment types (loan/bills keep it, with the right amount),
  * and "above-mentioned amount" never appears without an amount. */
+function combinedTests() {
+  // Talha 29 Dec 2026: two bills in one line, one total — BOTH must
+  // appear in subject/purpose/detail; picking one category drops a bill.
+  const r = parse('payment of cctv camera and stationery for mid term exam 22770');
+  assert.equal(r.amount, 22770);
+  assert.match(r.subject, /CCTV Camera/);
+  assert.match(r.subject, /Stationery for Mid Term Examination/);
+  assert.match(r.subject, /22,770/);
+  assert.match(r.purposeText, /CCTV Camera/);
+  assert.match(r.purposeText, /Stationery/);
+  assert.match(r.detail, /CCTV camera/);
+  assert.match(r.detail, /stationery for the mid term examination/);
+  assertEnglishSheet(r, 'combined cctv+stationery');
+
+  const r2 = parse('bijli bill and gas bill 30000 November');
+  assert.match(r2.subject, /Electricity Bill/);
+  assert.match(r2.subject, /Gas Bill/);
+  assert.equal(r2.amount, 30000);
+
+  const r3 = parse('furniture and computer purchase 200000');
+  assert.match(r3.subject, /Furniture/);
+  assert.match(r3.subject, /Computer/);
+
+  // Single items stay single-category sheets.
+  assert.equal(parse('cctv camera 50000').cat, 'CCTV Camera');
+  assert.equal(parse('speaker rent 1500 November').cat, 'Speaker Rent');
+  assert.equal(parse('exam stationery 20000').cat, 'Stationery — Exam');
+}
+
 function incrementTests() {
   const cases = [
     'Annual increment Ali Akhtar Students Affairs Incharge current salary 60000 increment 5000 January 2027',
@@ -608,7 +649,7 @@ async function updaterTests() {
   for (const t of core) {
     t.fn();
     passed += 1;
-    console.log('ok core ' + passed + '/41 - ' + t.name);
+    console.log('ok core ' + passed + '/42 - ' + t.name);
   }
   let matrixPassed = 0;
   for (const [line, expectedCat, expectedAmount] of matrix) {
@@ -620,11 +661,13 @@ async function updaterTests() {
     matrixPassed += 1;
   }
   console.log('ok category matrix ' + matrixPassed + '/46');
+  combinedTests();
+  console.log('ok combined bills (two bills one line — both covered, CCTV category)');
   incrementTests();
   console.log('ok increment/revision/promotion (type-specific point 1, no sum of Rs, no above-mentioned amount)');
   await updaterTests();
   console.log('ok updater state machine (newer / same / offline / unsupported / progress / silent install)');
-  console.log('ALL TESTS PASS: core 41/41, category matrix 46/46, updater OK');
+  console.log('ALL TESTS PASS: core 42/42, category matrix 46/46, updater OK');
 })().catch((error) => {
   console.error('TEST FAILURE:', error && error.stack ? error.stack : error);
   process.exit(1);
