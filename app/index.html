@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <link rel="icon" href="data:," />
 <title>Minute Sheet Maker — PIPS Abbottabad</title>
 <style>
@@ -634,7 +635,7 @@
     return d.getDate()+" "+months[d.getMonth()]+" "+d.getFullYear();
   }
   function todayISO(){ var d=new Date(); var m=("0"+(d.getMonth()+1)).slice(-2), day=("0"+d.getDate()).slice(-2); return d.getFullYear()+"-"+m+"-"+day; }
-  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 
   /* ---------- State & storage ---------- */
   var LS_KEY="minuteSheetMakerDB_v1";
@@ -1316,7 +1317,13 @@
     if(sheetType==="details"){
       var t=itemsTotal();
       if(!t && !cleanItems().length) return "";
-      return composePoint2(t, "payment of bills"+monthPartFromText(val("fPurpose")));
+      var dNames=cleanItems().map(function(it){ return it.name; });
+      var dJoined=dNames.length===2 ? dNames[0]+" and "+dNames[1]
+        : dNames.length>2 ? dNames.slice(0,-1).join(", ")+" and "+dNames[dNames.length-1] : (dNames[0]||"");
+      var dFor=(dJoined && dJoined.length<=72)
+        ? ("payment of bills — "+dJoined.charAt(0).toLowerCase()+dJoined.slice(1))
+        : "payment of bills";
+      return composePoint2(t, dFor+monthPartFromText(val("fPurpose")));
     }
     var amt=parseFloat(val("fAmount"))||0;
     if(!amt && !val("fPurpose") && !val("fSubject")) return "";
@@ -1416,7 +1423,9 @@
     list.forEach(function(it,i){
       var isLow=low && it===low;
       var det=esc(it.name)+(it.note?" ("+esc(it.note)+")":"")+(isLow?" — Lowest":"");
-      html+='<tr'+(isLow?' class="lowest"':'')+'><td class="sno">'+(i+1)+'</td><td>'+det+'</td><td class="amt">'+fmtAmt(it.amount)+'</td></tr>';
+      /* Table rows are lettered a, b, c… — never 1, 2, 3 (Talha, 29 Dec 2026). */
+      var rowLetter=String.fromCharCode(97+(i%26))+(i>=26?String(Math.floor(i/26)):"");
+      html+='<tr'+(isLow?' class="lowest"':'')+'><td class="sno">'+rowLetter+'</td><td>'+det+'</td><td class="amt">'+fmtAmt(it.amount)+'</td></tr>';
     });
     if(sheetType==="details") html+='<tr class="total"><td></td><td style="text-align:right">TOTAL</td><td class="amt">'+fmtAmt(itemsTotal())+'</td></tr>';
     if(sheetType==="quotation" && low) html+='<tr class="total"><td></td><td style="text-align:right">LOWEST QUOTATION</td><td class="amt">'+fmtAmt(low.amount)+'</td></tr>';
@@ -1499,7 +1508,7 @@
     }
     return out.join(" ").trim();
   }
-  function titleCase(s){ return s.replace(/\w\S*/g,function(w){ if(/^(lpg|md|aust|ptcl)$/i.test(w)) return w.toUpperCase(); if(w.length<=3 && w===w.toUpperCase() && /[A-Z]/.test(w)) return w; return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase(); }); }
+  function titleCase(s){ return s.replace(/\w\S*/g,function(w){ if(/^(lpg|md|aust|ptcl|cctv)$/i.test(w)) return w.toUpperCase(); if(w.length<=3 && w===w.toUpperCase() && /[A-Z]/.test(w)) return w; return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase(); }); }
   /* One segment of a multi-item / quotation line: pull out its amount
      (digits or "50 hazar" style) and keep the remaining words as its name. */
   function parseItemSegment(seg){
@@ -1516,6 +1525,13 @@
       if(NUMWORDS[w.toLowerCase()]!==undefined) continue;
       out.push(w);
     }
+    /* Staff spelling is corrected by the system — sheet output is
+       always proper English (stationary→stationery etc.). */
+    var SPELL={stationary:"Stationery",installition:"Installation",instalation:"Installation",
+      maintanance:"Maintenance",maintainance:"Maintenance",seperate:"Separate",
+      recieve:"Receive",payement:"Payment",expences:"Expenses",equipement:"Equipment",
+      furnitur:"Furniture",computor:"Computer",camra:"Camera",cameras:"Cameras"};
+    out=out.map(function(w){ return SPELL[w.toLowerCase()]||w; });
     return { name: titleCase(out.join(" ").trim()), amount: amt, note:"" };
   }
   /* Fallback wording: keep the staff member's OWN words — remove only the
@@ -1869,9 +1885,78 @@
       if(mOk && mItems.length>=2){
         var mTotal=mItems.reduce(function(s2,it){ return s2+it.amount; },0);
         var dMonth=subjectMonthPhrase || (" for the Month of "+MONTHS_FULL[new Date().getMonth()]+" "+new Date().getFullYear());
+        /* Complete subject: the bills themselves are named, not just
+           "Payment of Bills", when the list is short enough to read. */
+        var mNames=mItems.map(function(it){ return it.name; });
+        var mJoined=mNames.length===2 ? mNames[0]+" and "+mNames[1]
+          : mNames.slice(0,-1).join(", ")+" and "+mNames[mNames.length-1];
+        var mBase=(mJoined.length<=72) ? ("Payment of Bills — "+mJoined) : "Payment of Bills";
         return { type:"details", purpose:"bills", items:mItems, amount:mTotal,
-          subject:fullSubject("Payment of Bills",mTotal,dMonth), subjectBase:"Payment of Bills", subjectMonth:dMonth,
-          purposeText:"Payment of bills"+monthPhrase, detail:"", cat:"Details Table — kai items" };
+          subject:fullSubject(mBase,mTotal,dMonth), subjectBase:mBase, subjectMonth:dMonth,
+          purposeText:mBase+monthPhrase, detail:"", cat:"Details Table — kai items" };
+      }
+    }
+
+    /* COMBINED bills/items in ONE line with ONE total amount:
+       "payment of cctv camera and stationery for mid term exam 22770"
+       — BOTH bills must appear in subject, point 1 and point 2.
+       Picking only the first matching category drops the other bill. */
+    if(!/\bloan\b|qarz|advance|salary|tankhwah/.test(low)){
+      var examCtx = /mid[\s-]?term/.test(low) ? "Mid Term Examination"
+        : /final[\s-]?term/.test(low) ? "Final Term Examination"
+        : /(exam|examination|imtihan)/.test(low) ? "Examination" : "";
+      var ITEM_DEFS=[
+        [/cctv|camera/, "CCTV Camera", "CCTV camera"],
+        [/stationer|stationary/, examCtx?("Stationery for "+examCtx):"Stationery for College",
+          examCtx?("stationery for the "+examCtx.toLowerCase()):"stationery for the college"],
+        [/(exam|examination) fee/, "Examination Fee", "examination fee"],
+        [/furniture/, "Furniture", "furniture"],
+        [/computer|laptop/, "Computer / IT Equipment", "computer and IT equipment"],
+        [/lab (material|chemical|apparatus)|chemical|apparatus|experiment/, "Lab Material for Experiments", "laboratory material for experiments"],
+        [/library|\bbooks?\b/, "Library Books", "books for the college library"],
+        [/printing|photocopy|printer/, "Printing & Photocopy", "printing and photocopy charges"],
+        [/cleaning|safai/, "Cleaning Expenses", "cleaning expenses"],
+        [/kitchen|bawarchi/, "Kitchen Expenses", "kitchen expenses"],
+        [/milk|doodh/, "Milk Shop Bill", "the milk shop bill"],
+        [/lpg|cylinder/, "LPG Cylinder", "LPG cylinders"],
+        [/speaker/, "Speaker Rent", "speaker rent"],
+        [/newspaper|akhbar/, "Newspapers Bill", "the newspapers bill"],
+        [/fuel|petrol|diesel/, "Fuel Charges", "fuel charges"],
+        [/maintenance|maintainance|marammat|repair/, "Maintenance and Repair", "maintenance and repair work"],
+        [/guest|mehman|refreshment|hospitality/, "Guest Expenses", "guest refreshment and hospitality expenses"],
+        [/transport/, "Transport Charges", "transport charges"],
+        [/building rent|kiraya/, "Building Rent", "building rent"],
+        [/bijli|electricity bill|electric bill/, "Electricity Bill", "the electricity bill"],
+        [/gas bill/, "Gas Bill", "the gas bill"],
+        [/pani|water bill/, "Water Bill", "the water bill"],
+        [/telephone|ptcl|internet|flash/, "Telephone / Internet Bill", "the telephone / internet bill"],
+        [/banner/, "Banner Printing", "banner printing charges"],
+        [/courier|postage|daewoo|cargo/, "Courier / Postage Charges", "courier and postage charges"],
+        [/petty/, "Petty Cash", "petty cash expenses"]
+      ];
+      var foundItems=[];
+      ITEM_DEFS.forEach(function(d){
+        var m=low.match(d[0]);
+        if(m) foundItems.push({ at:m.index, label:d[1], detail:d[2] });
+      });
+      /* "gas bill" + LPG cylinder together is fine; bare "gas" alone is
+         not an item here so a single gas bill stays a utilities sheet. */
+      if(foundItems.length>=2){
+        foundItems.sort(function(a,b){ return a.at-b.at; });
+        var joinLabels=function(arr){
+          if(arr.length===2) return arr[0]+" and "+arr[1];
+          return arr.slice(0,-1).join(", ")+" and "+arr[arr.length-1];
+        };
+        var labels=joinLabels(foundItems.map(function(i){ return i.label; }));
+        var details=joinLabels(foundItems.map(function(i){ return i.detail; }));
+        var isPurchase=/purchase|kharid/.test(low) && !/payment|bill/.test(low);
+        var base=(isPurchase?"Purchase of ":"Payment for ")+labels;
+        return { purpose:"bills",
+          subject:fullSubject(base,amount,subjectMonthPhrase), subjectBase:base,
+          subjectMonth:subjectMonthPhrase, amount:amount,
+          purposeText:base,
+          detail:"for the "+(isPurchase?"purchase":"payment")+" of "+details+monthPhrase,
+          cat:"Combined Bills — "+foundItems.map(function(i){ return i.label; }).join(" + ") };
       }
     }
 
@@ -1937,6 +2022,10 @@
     else if(/transport/.test(low)){ cat="Transport Charges"; purpose="Transport Charges"; }
     else if(/petty/.test(low)){ cat="Petty Cash"; purpose="Petty Cash"; }
     else if(/guest|mehman|visitor|refreshment|hospitality|chai pani/.test(low)){ cat="Guest Expenses"; subject="Guest Expenses"; purpose="Guest Expenses"; }
+    else if(/cctv|camera/.test(low)){
+      cat="CCTV Camera";
+      purpose=/bill/.test(low)?"payment of CCTV Camera Bill":"purchase of CCTV Camera";
+    }
     else if(/stationer|stationary/.test(low)){
       if(/exam|examination|imtihan/.test(low)){ cat="Stationery — Exam"; purpose="purchase of Stationery for Examination"; }
       else { cat="Stationery — College"; purpose="purchase of Stationery for College"; }
@@ -2027,6 +2116,7 @@
       case "Transport Charges": detail="for the payment of transport charges"+mPart; break;
       case "Petty Cash": detail="for petty cash expenses"; break;
       case "Guest Expenses": detail="for guest refreshment and hospitality expenses"; break;
+      case "CCTV Camera": detail=/bill/.test(low)?"for the payment of the CCTV camera bill, as per the attached bill":"for the purchase of CCTV cameras for the college"; break;
       case "Stationery — Exam": detail="for the purchase of stationery for the examination"; break;
       case "Stationery — College": detail="for the purchase of stationery for the college"; break;
       case "Lab Material": detail="for the purchase of laboratory material for experiments"; break;
@@ -2191,8 +2281,8 @@
 
   /* Category + example chips (each category listed once — no duplicates) */
   (function(){
-    var CATS=["Loan","Advance Salary","Annual Increment","Salary Revision","Promotion","Monthly Salary","Utilities Bills — Bijli / Gas / Pani / Telephone / PTCL / Internet / Flash Fiber","Milk Shop","Newspapers Bill","Building Rent","Speaker Rent","Petty Cash","Guest Expenses","Stationery — College / Exam","Lab Material for Experiments","Exam Fee — AUST","Renewal Fee","Registration Fee","Inspection / Affiliation Charges","External Examiner / Invigilation Duty","Advertisement / Ads Bill","Gifts & Donations","Fuel Charges","Maintenance","Fares — Travel","Travelling Expenses","Transport Charges","Kitchen Expenses","LPG Cylinder","Printing & Photocopy","Courier / Postage — Daewoo Cargo","Furniture Purchase","Computer / IT Equipment","Office Equipment","Cleaning Expenses","Security Charges","Event / Function Expenses","Library Books","Bank Charges","Income Tax Return","Fee Refund to Student","Routine Expenses","Details Table — kai items ek sheet","Quotation Approval — sab se kam vendor"];
-    var EX=["Loan Mr. Talha Islam Director Finance 50000","Annual increment Ali Akhtar Students Affairs Incharge current salary 60000 increment 5000 January 2027","Tankhwah mein izafa Ali Akhtar 5 hazar","LOAN 10000 SHAHZAD KARAMAT","Advance salary MD Mehmood Sheikh Nov 26, 50000","Electricity bill 45000 November","Milk shop 30000 November","Building rent 150000 November","Exam stationery 20000","Petty cash 20000","Bijli ka bill 50 hazar","Guest expenses 8000","AUST exam fee 200000","Doodh walay ko 30000 denay hain","Salary 850000 November","Daily milk 16780 + LPG cylinder 8500 + speaker rent 1500 + stationery 5000","Quotation stationery Faizan 69142, National 73371, Saad 92475","Income tax return 2025/2026 150000","Flash Fiber bill 12000 November","Travelling expenses Abbottabad to Rawalpindi for collection of Lab Equipment 4500"];
+    var CATS=["Loan","Advance Salary","Annual Increment","Salary Revision","Promotion","Monthly Salary","Utilities Bills — Bijli / Gas / Pani / Telephone / PTCL / Internet / Flash Fiber","Milk Shop","Newspapers Bill","Building Rent","Speaker Rent","Petty Cash","Guest Expenses","Stationery — College / Exam","Lab Material for Experiments","Exam Fee — AUST","Renewal Fee","Registration Fee","Inspection / Affiliation Charges","External Examiner / Invigilation Duty","Advertisement / Ads Bill","Gifts & Donations","Fuel Charges","Maintenance","Fares — Travel","Travelling Expenses","Transport Charges","Kitchen Expenses","LPG Cylinder","Printing & Photocopy","Courier / Postage — Daewoo Cargo","Furniture Purchase","Computer / IT Equipment","CCTV Camera / Security Camera","Office Equipment","Cleaning Expenses","Security Charges","Event / Function Expenses","Library Books","Bank Charges","Income Tax Return","Fee Refund to Student","Routine Expenses","Details Table — kai items ek sheet","Quotation Approval — sab se kam vendor"];
+    var EX=["Loan Mr. Talha Islam Director Finance 50000","Annual increment Ali Akhtar Students Affairs Incharge current salary 60000 increment 5000 January 2027","Tankhwah mein izafa Ali Akhtar 5 hazar","LOAN 10000 SHAHZAD KARAMAT","Advance salary MD Mehmood Sheikh Nov 26, 50000","Electricity bill 45000 November","Milk shop 30000 November","Building rent 150000 November","Exam stationery 20000","Petty cash 20000","Bijli ka bill 50 hazar","Guest expenses 8000","AUST exam fee 200000","Doodh walay ko 30000 denay hain","Salary 850000 November","Payment of CCTV camera and stationery for mid term exam 22770","Daily milk 16780 + LPG cylinder 8500 + speaker rent 1500 + stationery 5000","Quotation stationery Faizan 69142, National 73371, Saad 92475","Income tax return 2025/2026 150000","Flash Fiber bill 12000 November","Travelling expenses Abbottabad to Rawalpindi for collection of Lab Equipment 4500"];
     var cc=$("catChips"), html="", i;
     for(i=0;i<CATS.length;i++) html+='<span class="chip">'+esc(CATS[i])+'</span>';
     cc.innerHTML=html;
